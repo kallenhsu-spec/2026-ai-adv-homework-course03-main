@@ -13,7 +13,7 @@ description: 用 Playwright 對本專案（花漾生活）跑完整結帳 E2E：
 bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh
 ```
 
-可選環境變數：`PORT`（預設 3001）、`HEADLESS=1`（不開視窗）、`ADMIN_EMAIL` / `ADMIN_PASSWORD`、`E2E_DEPS_DIR`。
+預設會開啟可見的 Chrome 視窗。可選環境變數（`PORT`、`HEADLESS=1`、`ADMIN_EMAIL` / `ADMIN_PASSWORD`、`E2E_DEPS_DIR`）只在**沒有沙盒排除規則的環境**或你自己的終端機使用；在本專案的 Claude session 裡，加前綴會讓指令不符合排除規則，所以直接用預設值執行。
 
 腳本會自己處理：
 1. 第一次執行時把 `playwright` 裝到系統暫存資料夾（不動專案 `package.json`）；瀏覽器用本機 Google Chrome。
@@ -46,7 +46,7 @@ bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh
 ## 前置條件與限制
 
 - 需要網路連到 `payment-stage.ecpay.com.tw`。本專案 `.claude/settings.json` 的沙盒 `allowedDomains` 已加入此網域；若在別的環境被擋，需放行它。
-- Chrome 在沙盒內會因 crashpad／socket 目錄寫入被擋而無法啟動，所以 `.claude/settings.json` 的 `sandbox.excludedCommands` 已放行 `bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh`（只放行這一條）。請**一字不差**用這個指令執行，不要改成 `HEADLESS=1 bash ...` 或 `cd ... &&` 串接，否則不符合排除規則而又被沙盒擋下；要用環境變數請改寫在指令之外（例如先 export）。
+- Chrome 在沙盒內會因 crashpad／socket 目錄寫入被擋而無法啟動，所以 `.claude/settings.json` 的 `sandbox.excludedCommands` 已放行 `bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh`（只放行這一條）。請**一字不差**用這個指令執行，不要加環境變數前綴或用 `cd ... &&` 串接，否則可能不符合排除規則而被沙盒擋下（比對方式我沒有驗證，這是保守寫法）。若 Chrome 啟動失敗，`report.md` 會寫明原因。
 - `.env` 若是 `ECPAY_ENV=production`，腳本會直接中止。
 - 若使用者本機已有 server 在跑，測試會在它的資料庫多一張已付款訂單。
 - 綠界頁面改版時，選擇器（`#CCpart1`…、「立即付款」）可能失效；失敗截圖會顯示當下頁面，據此更新 `scripts/checkout.e2e.js`。

@@ -61,15 +61,33 @@ function writeReport(ok, error) {
 }
 
 (async () => {
-  const browser = await chromium.launch({
-    channel: 'chrome',
-    headless: HEADLESS,
-    slowMo: HEADLESS ? 0 : 120,
-    // Chrome's crash reporter writes under ~/Library/Application Support, which a sandboxed shell cannot do
-    // ("Operation not permitted"). Disable it so the run works inside the project's sandbox.
-    args: ['--disable-crash-reporter', '--disable-breakpad', '--no-first-run'],
-  });
-  page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  let browser;
+  try {
+    browser = await chromium.launch({
+      channel: 'chrome',
+      headless: HEADLESS,
+      slowMo: HEADLESS ? 0 : 120,
+      // Chrome's crash reporter writes under ~/Library/Application Support, which a sandboxed shell cannot do
+      // ("Operation not permitted"). Disable it so the run works inside the project's sandbox.
+      args: ['--disable-crash-reporter', '--disable-breakpad', '--no-first-run'],
+    });
+    page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  } catch (e) {
+    const msg = e.message.split('\n')[0];
+    fs.writeFileSync(
+      path.join(OUT_DIR, 'report.md'),
+      [
+        '# ECPay checkout E2E report',
+        '',
+        '- Result: **FAILED before the first step**',
+        `- Browser launch error: ${msg}`,
+        '- Hint: Chrome cannot start inside the sandbox; run exactly `bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh` (listed in sandbox.excludedCommands).',
+        '',
+      ].join('\n'),
+    );
+    console.log(`E2E FAILED: browser did not start: ${msg}\nREPORT: ${path.join(OUT_DIR, 'report.md')}`);
+    process.exit(1);
+  }
   let ok = false;
   let error = '';
   try {
@@ -143,12 +161,12 @@ function writeReport(ok, error) {
       const deadline = Date.now() + 60000;
       while (Date.now() < deadline) {
         if (page.url().startsWith(origin)) break;
-        const ok = page.getByRole('link', { name: '確定', exact: true }).or(page.getByText('確定', { exact: true })).first();
+        const confirmBtn = page.getByRole('link', { name: '確定', exact: true }).or(page.getByText('確定', { exact: true })).first();
         const close = page.getByRole('link', { name: '關閉', exact: true }).or(page.getByText('關閉', { exact: true })).first();
         if (/ecpay\.com\.tw/.test(page.url()) && (await page.getByText('取得OTP服務密碼').first().isVisible().catch(() => false))) {
           break; // reached the 3D verification page; handled in the next step
-        } else if (await ok.isVisible().catch(() => false)) {
-          await ok.click();
+        } else if (await confirmBtn.isVisible().catch(() => false)) {
+          await confirmBtn.click();
         } else if (await close.isVisible().catch(() => false)) {
           await close.click();
           await page.getByText('立即付款').click().catch(() => {});
@@ -166,7 +184,7 @@ function writeReport(ok, error) {
       const otp = (text.match(/OTP密碼[:：]\s*(\d{4,8})/) || [])[1];
       if (!otp) throw new Error(`Could not read the OTP from: ${text}`);
       await page.locator('input[type=text], input[type=tel], input[type=password], input:not([type])').first().fill(otp);
-      await page.screenshot({ path: path.join(OUT_DIR, '08a-otp-filled.png'), fullPage: true }).catch(() => {});
+      await page.screenshot({ path: path.join(OUT_DIR, `${steps[steps.length - 1].n}a-otp-filled.png`), fullPage: true }).catch(() => {});
       await page.getByText('送出(Submit)').or(page.getByRole('button', { name: /送出/ })).first().click();
       await page.getByText('付款成功').first().waitFor({ timeout: 60000 });
       return `OTP ${otp} accepted, ECPay shows payment success`;
@@ -181,7 +199,7 @@ function writeReport(ok, error) {
     await step('Order shows as paid', async () => {
       // /orders/:id?payment=check auto-verifies; ECPay may lag, so retry the manual query (10s throttle).
       for (let i = 0; i < 4; i++) {
-        if (await page.getByText('付款成功').first().isVisible({ timeout: 8000 }).catch(() => false)) break;
+        if (await page.getByText('付款成功').first().waitFor({ timeout: 8000 }).then(() => true).catch(() => false)) break;
         const btn = page.getByRole('button', { name: '查詢付款結果' });
         if (await btn.isVisible().catch(() => false)) {
           await page.waitForTimeout(10500);
