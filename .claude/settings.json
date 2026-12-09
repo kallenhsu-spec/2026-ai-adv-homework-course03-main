@@ -1,6 +1,9 @@
 {
   "permissions": {
-    "allow": ["Edit(~/.npm/**)", "Read(~/.npm/**)"],
+    "allow": [
+      "Edit(~/.npm/**)",
+      "Read(~/.npm/**)"
+    ],
     "deny": [
       "Bash(rm -rf *)",
       "Bash(sudo *)",
@@ -18,8 +21,12 @@
         "*.npmjs.org",
         "*.github.com",
         "github.com",
-        "*.githubusercontent.com"
+        "*.githubusercontent.com",
+        "payment-stage.ecpay.com.tw"
       ]
-    }
+    },
+    "excludedCommands": [
+      "bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh"
+    ]
   }
 }
