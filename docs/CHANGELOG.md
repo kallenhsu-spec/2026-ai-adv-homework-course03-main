@@ -1,0 +1,52 @@
+# CHANGELOG
+
+格式參考 [Keep a Changelog](https://keepachangelog.com/zh-TW/)。版本號依 `package.json`。
+每次功能完成（計畫歸檔時）請在 `[Unreleased]` 新增條目，發版時改為版本與日期。
+
+分類：`Added` 新增 ／ `Changed` 變更 ／ `Fixed` 修復 ／ `Removed` 移除 ／ `Security` 安全 ／ `Docs` 文件
+
+---
+
+## [Unreleased]
+
+### Added
+- 2026-11-30：綠界 ECPay AIO 信用卡付款（本地端）。新增 `POST /api/orders/:id/ecpay/checkout`、`POST /api/orders/:id/ecpay/verify`（主動呼叫 `QueryTradeInfo/V5` 確認結果，因本地無法接收 Server Notify）、`payments` 表、`src/services/ecpay.js`、`tests/ecpay.test.js`
+
+- 2026-12-09：新增 `POST /api/payments/ecpay/return`（綠界 ReturnURL 通知，不經 JWT，驗 CheckMacValue 與金額後更新付款與訂單，回純文字 `1|OK`）；付款結算抽成 `src/services/paymentSettlement.js`，與 `verify` 共用
+
+### Removed
+- 2026-11-30：模擬付款 `PATCH /api/orders/:id/pay` 與前端「付款成功/失敗」按鈕
+
+### Changed
+- 付款失敗或中途放棄時訂單維持 `pending`，可重新付款（每次新 MerchantTradeNo）；送綠界金額為 `total_amount`（不含運費，與前端「應付總額」不同）
+
+### Docs
+- 2026-11-30：清除文件中殘留的模擬付款描述；`package.json` 宣告 `engines.node >= 18`；修正 `.gitignore` 的 `output.css` 路徑
+- 2026-11-30：建立 `CLAUDE.md` 與 `docs/` 文件集（README、ARCHITECTURE、DEVELOPMENT、FEATURES、TESTING、CHANGELOG）及 `docs/plans/`、`docs/plans/archive/` 目錄。內容依原始碼逐檔閱讀撰寫，並記錄以下已知議題（尚未修復，列於此供後續排程）：
+  - 刪除仍在購物車中的商品會因 FK 約束回 500（應回 409 或連帶清除）
+  - 訪客購物車登入後不合併
+  - 運費僅前端計算，`orders.total_amount` 不含運費
+  - `PUT /api/admin/products/:id` 的 `name` 傳非字串會 500
+  - 失敗付款不回補庫存且不可重試
+  - `PATCH /api/orders/:id/pay` 由使用者自行決定付款結果（Demo 模擬）
+  - ECPay 與 `BASE_URL` 環境變數已預留但未被程式使用
+  - 登入頁密碼錯誤時，`apiFetch` 的 401 全域處理會重新導向 `/login`，錯誤提示可能不明顯
+
+---
+
+## [1.0.0] — 初始版本
+
+> 專案無 git 歷史，日期未記錄；檔案修改時間約為 2026-04-07。以下為現有程式碼所涵蓋的功能。
+
+### Added
+- **認證**：`POST /api/auth/register`、`POST /api/auth/login`、`GET /api/auth/profile`（JWT HS256、7 天；bcrypt）
+- **商品**：公開列表（分頁，`limit` 上限 100）、詳情；8 筆花卉種子商品
+- **購物車**：雙模式認證（JWT / `X-Session-Id`）的新增（同商品累加）、查詢、修改數量、刪除，含庫存檢查
+- **訂單**：由購物車建立訂單（transaction：建單、訂單明細快照、扣庫存、清購物車）、我的訂單列表 / 詳情、模擬付款 `PATCH /api/orders/:id/pay`
+- **後台**：商品列表 / 新增 / 更新（部分更新語意）/ 刪除（有 pending 訂單時 409）；訂單列表（`status` 篩選）/ 詳情（含使用者資訊）
+- **資料庫**：SQLite（WAL、`foreign_keys=ON`），5 張表：`users`、`products`、`cart_items`、`orders`、`order_items`；種子管理員與商品
+- **前端**：EJS + Vue 3 頁面——首頁、商品詳情、購物車、結帳、登入 / 註冊、我的訂單、訂單詳情、404、後台商品管理、後台訂單管理；Tailwind CSS 4 玫瑰色系主題
+- **統一回應格式** `{ data, error, message }` 與全域 `errorHandler`（不洩漏內部錯誤）
+- **OpenAPI**：各路由 `@openapi` JSDoc 與 `npm run openapi` 產生 `openapi.json`
+- **測試**：Vitest + Supertest，6 個測試檔共 32 個案例
+- **開發環境**：`.claude/settings.json`（sandbox 與權限設定）
