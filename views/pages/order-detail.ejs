@@ -1,91 +1,82 @@
-<div id="app" data-order-id="<%= orderId %>" data-payment-result="<%= paymentResult %>">
-  <h1 class="text-2xl font-bold text-text-primary mb-6" style="font-family: 'Noto Serif TC', serif;">訂單詳情</h1>
+<div id="app" data-order-id="<%= orderId %>" data-payment-result="<%= paymentResult %>" class="page-x pb-14 pt-8 md:pb-24 md:pt-14">
+  <h1 class="mb-6 font-display text-[40px] font-black text-fl-ink md:mb-8 md:text-[56px]">訂單詳情</h1>
 
-  <div v-if="loading" class="flex justify-center py-12">
-    <div class="w-8 h-8 border-4 border-rose-primary border-t-transparent rounded-full animate-spin"></div>
+  <div v-if="loading" class="flex justify-center py-24" role="status" aria-label="載入中">
+    <div class="h-8 w-8 animate-spin rounded-full border-4 border-fl-peony border-t-transparent"></div>
   </div>
 
   <template v-else-if="order">
-    <!-- Payment Result Alert -->
+    <!-- Payment result -->
     <div
       v-if="paymentResult && paymentMessages[paymentResult]"
-      class="rounded-xl p-4 mb-6 text-sm"
+      role="status"
+      class="mb-8 flex items-start gap-3 rounded px-4 py-3.5 text-[15px] font-medium md:items-center md:px-6 md:py-[18px] md:text-base"
       :class="paymentMessages[paymentResult].cls"
     >
-      {{ paymentMessages[paymentResult].text }}
+      <span v-if="paymentResult === 'success'"><%- include('../partials/icon', { name: 'circle-check', cls: 'h-5 w-5 md:h-[22px] md:w-[22px]' }) %></span>
+      <span v-else-if="paymentResult === 'failed'"><%- include('../partials/icon', { name: 'circle-alert', cls: 'h-5 w-5 md:h-[22px] md:w-[22px]' }) %></span>
+      <span v-else><%- include('../partials/icon', { name: 'hourglass', cls: 'h-5 w-5 md:h-[22px] md:w-[22px]' }) %></span>
+      <p>{{ paymentMessages[paymentResult].text }}</p>
     </div>
 
-    <!-- Order Info -->
-    <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
-      <div class="flex items-start justify-between">
-        <div>
-          <p class="text-sm text-text-secondary">訂單編號：{{ order.order_no }}</p>
-          <p class="text-xs text-text-muted mt-1">建立日期：{{ new Date(order.created_at).toLocaleDateString('zh-TW') }}</p>
+    <div class="flex flex-col items-start gap-8 lg:flex-row lg:gap-16">
+      <div class="flex w-full flex-1 flex-col gap-8 md:gap-10">
+        <!-- Order info -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex flex-col gap-1.5">
+            <p class="font-display text-[19px] font-bold text-fl-ink md:text-[28px]">{{ order.order_no }}</p>
+            <p class="text-sm text-fl-muted md:text-[15px]">建立日期：{{ new Date(order.created_at).toLocaleDateString('zh-TW') }}</p>
+          </div>
+          <span class="rounded px-3 py-[5px] text-[13px] font-bold md:px-3.5 md:py-1.5 md:text-sm" :class="statusMap[order.status]?.cls">{{ statusMap[order.status]?.label || order.status }}</span>
         </div>
-        <span
-          class="text-xs px-3 py-1 rounded-full font-medium"
-          :class="statusMap[order.status]?.cls || 'bg-gray-100 text-gray-600'"
-        >
-          {{ statusMap[order.status]?.label || order.status }}
-        </span>
+
+        <!-- Recipient -->
+        <section class="flex flex-col gap-2.5 border-t border-fl-line pt-5 md:gap-3 md:pt-6">
+          <h2 class="font-display text-xl font-bold md:text-[22px]">收件資訊</h2>
+          <p class="text-[15px] text-fl-muted md:text-base">收件人：{{ order.recipient_name }}</p>
+          <p class="text-[15px] text-fl-muted md:text-base">Email：{{ order.recipient_email }}</p>
+          <p class="text-[15px] text-fl-muted md:text-base">地址：{{ order.recipient_address }}</p>
+        </section>
+
+        <!-- Items -->
+        <section>
+          <h2 class="font-display text-xl font-bold md:text-[22px]">商品明細</h2>
+          <div class="mt-4 hidden grid-cols-[1fr_110px_70px_120px] gap-4 py-3 text-sm text-fl-muted md:grid">
+            <span>商品名稱</span><span>單價</span><span>數量</span><span>小計</span>
+          </div>
+          <ul>
+            <li
+              v-for="item in order.items"
+              :key="item.id"
+              class="grid grid-cols-[1fr_auto] items-center gap-4 border-t border-fl-line py-4 md:grid-cols-[1fr_110px_70px_120px] md:py-5"
+            >
+              <div class="flex flex-col gap-1">
+                <span class="font-display text-[17px] font-bold md:text-lg">{{ item.product_name }}</span>
+                <span class="text-sm text-fl-muted md:hidden">NT$ {{ item.product_price.toLocaleString() }} x {{ item.quantity }}</span>
+              </div>
+              <span class="hidden md:block">NT$ {{ item.product_price.toLocaleString() }}</span>
+              <span class="hidden md:block">{{ item.quantity }}</span>
+              <span class="font-bold">NT$ {{ (item.product_price * item.quantity).toLocaleString() }}</span>
+            </li>
+          </ul>
+          <div class="flex items-center justify-between border-t border-fl-ink pt-4 md:justify-end md:gap-8 md:pt-5">
+            <span class="font-display text-lg font-bold md:text-xl">總計</span>
+            <span class="text-[26px] font-bold md:text-[28px]">NT$ {{ order.total_amount.toLocaleString() }}</span>
+          </div>
+        </section>
       </div>
-    </div>
 
-    <!-- Recipient Info -->
-    <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
-      <h2 class="font-medium text-text-primary mb-3">收件資訊</h2>
-      <div class="text-sm space-y-2 text-text-secondary">
-        <p>收件人：{{ order.recipient_name }}</p>
-        <p>Email：{{ order.recipient_email }}</p>
-        <p>地址：{{ order.recipient_address }}</p>
-      </div>
-    </div>
-
-    <!-- Order Items -->
-    <div class="bg-white rounded-2xl shadow-sm p-6 mb-6">
-      <h2 class="font-medium text-text-primary mb-3">商品明細</h2>
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="border-b border-gray-100 text-text-muted">
-            <th class="text-left py-2 font-normal">商品名稱</th>
-            <th class="text-right py-2 font-normal">單價</th>
-            <th class="text-right py-2 font-normal">數量</th>
-            <th class="text-right py-2 font-normal">小計</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in order.items" :key="item.id" class="border-b border-gray-50">
-            <td class="py-3 text-text-primary">{{ item.product_name }}</td>
-            <td class="py-3 text-right text-text-secondary">NT$ {{ item.product_price.toLocaleString() }}</td>
-            <td class="py-3 text-right text-text-secondary">{{ item.quantity }}</td>
-            <td class="py-3 text-right text-text-primary font-medium">NT$ {{ (item.product_price * item.quantity).toLocaleString() }}</td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colspan="3" class="pt-3 text-right font-bold text-text-primary">總計</td>
-            <td class="pt-3 text-right font-bold text-rose-primary text-lg">NT$ {{ order.total_amount.toLocaleString() }}</td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
-
-    <!-- Payment Buttons -->
-    <div v-if="order.status === 'pending'" class="flex gap-4">
-      <button
-        @click="goPay"
-        :disabled="paying"
-        class="bg-rose-primary text-white px-8 py-3 rounded-full text-sm font-medium hover:bg-rose-dark transition-colors disabled:opacity-50"
-      >
-        {{ paying ? '前往綠界中...' : '前往綠界付款' }}
-      </button>
-      <button
-        @click="verifyPayment(false)"
-        :disabled="verifying"
-        class="border border-rose-primary text-rose-primary px-8 py-3 rounded-full text-sm font-medium hover:bg-blush transition-colors disabled:opacity-50"
-      >
-        {{ verifying ? '查詢中...' : '查詢付款結果' }}
-      </button>
+      <!-- Payment panel -->
+      <aside v-if="order.status === 'pending'" class="flex w-full flex-col gap-3.5 rounded bg-white p-6 md:gap-4 md:p-8 lg:w-[400px] lg:shrink-0">
+        <h2 class="font-display text-xl font-bold md:text-[22px]">尚未付款</h2>
+        <p class="text-sm leading-[1.7] text-fl-muted md:text-[15px]">以綠界信用卡完成付款後，訂單會更新為已付款。</p>
+        <button @click="goPay" :disabled="paying" class="btn-primary w-full !py-[18px]">
+          {{ paying ? '前往綠界中...' : '前往綠界付款' }}
+        </button>
+        <button @click="verifyPayment(false)" :disabled="verifying" class="btn-outline w-full !py-4">
+          {{ verifying ? '查詢中...' : '查詢付款結果' }}
+        </button>
+      </aside>
     </div>
   </template>
 </div>

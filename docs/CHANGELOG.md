@@ -14,6 +14,8 @@
 
 - 2026-12-09：新增 `POST /api/payments/ecpay/return`（綠界 ReturnURL 通知，不經 JWT，驗 CheckMacValue 與金額後更新付款與訂單，回純文字 `1|OK`）；付款結算抽成 `src/services/paymentSettlement.js`，與 `verify` 共用
 
+- 2026-12-09：前台 8 頁改版為「拱形花店櫥窗」風格，桌機與手機皆對應（設計稿 `design/frontend-design.pen`）。新增 `fl-*` 設計代號、`Noto Serif TC` 900 標題、共用 Header（含手機選單）／Footer、`partials/icon.ejs`；後台維持原 `rose-*` 樣式。首頁商品每頁由 9 筆改為 8 筆（4 欄 × 2 列），移除重複的「精選推薦」區與三張服務卡
+
 ### Removed
 - 2026-11-30：模擬付款 `PATCH /api/orders/:id/pay` 與前端「付款成功/失敗」按鈕
 

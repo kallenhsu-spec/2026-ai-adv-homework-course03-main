@@ -1,40 +1,36 @@
-<div id="app">
-  <h1 class="text-2xl font-bold text-text-primary mb-6" style="font-family: 'Noto Serif TC', serif;">我的訂單</h1>
+<div id="app" class="page-x pb-16 pt-8 md:pb-[120px] md:pt-14">
+  <h1 class="mb-6 font-display text-[40px] font-black text-fl-ink md:mb-8 md:text-[56px]">我的訂單</h1>
 
-  <div v-if="loading" class="flex justify-center py-12">
-    <div class="w-8 h-8 border-4 border-rose-primary border-t-transparent rounded-full animate-spin"></div>
+  <div v-if="loading" class="flex justify-center py-24" role="status" aria-label="載入中">
+    <div class="h-8 w-8 animate-spin rounded-full border-4 border-fl-peony border-t-transparent"></div>
   </div>
 
-  <div v-else-if="orders.length === 0" class="text-center py-12">
-    <div class="text-4xl mb-3">&#128230;</div>
-    <p class="text-text-secondary mb-1">尚無訂單</p>
-    <p class="text-text-muted text-sm mb-4">快去選購喜歡的花束吧！</p>
-    <a href="/" class="inline-block bg-rose-primary text-white px-6 py-2 rounded-full text-sm hover:bg-rose-dark transition-colors">去逛逛</a>
+  <div v-else-if="orders.length === 0" class="flex flex-col items-center gap-3 py-16 text-center">
+    <p class="font-display text-2xl font-bold text-fl-ink">還沒有訂單</p>
+    <p class="text-fl-muted">挑一束喜歡的花，開始第一筆訂單。</p>
+    <a href="/" class="btn-primary mt-3">去逛逛</a>
   </div>
 
-  <div v-else class="space-y-4">
-    <a
-      v-for="order in orders"
-      :key="order.id"
-      :href="'/orders/' + order.id"
-      class="block bg-white rounded-2xl shadow-sm p-5 hover:shadow-md transition-shadow"
-    >
-      <div class="flex items-center justify-between">
-        <div>
-          <p class="text-sm text-text-secondary">訂單編號：{{ order.order_no }}</p>
-          <p class="text-xs text-text-muted mt-1">{{ new Date(order.created_at).toLocaleDateString('zh-TW') }}</p>
+  <ul v-else class="border-b border-fl-line">
+    <li v-for="order in orders" :key="order.id">
+      <a
+        :href="'/orders/' + order.id"
+        class="group flex flex-col gap-2.5 border-t border-fl-line py-5 transition-colors hover:bg-white/50 md:flex-row md:items-center md:justify-between md:py-7"
+      >
+        <div class="flex items-center justify-between gap-3 md:flex-col md:items-start md:gap-1.5">
+          <p class="font-display text-[17px] font-bold text-fl-ink md:text-[22px]">{{ order.order_no }}</p>
+          <span class="rounded px-3 py-[5px] text-[13px] font-bold md:hidden" :class="statusMap[order.status]?.cls">{{ statusMap[order.status]?.label || order.status }}</span>
+          <p class="hidden text-[15px] text-fl-muted md:block">{{ new Date(order.created_at).toLocaleDateString('zh-TW') }}</p>
         </div>
-        <div class="flex items-center gap-3">
-          <span class="font-bold text-text-primary">NT$ {{ order.total_amount.toLocaleString() }}</span>
-          <span
-            class="text-xs px-3 py-1 rounded-full font-medium"
-            :class="statusMap[order.status]?.cls || 'bg-gray-100 text-gray-600'"
-          >
-            {{ statusMap[order.status]?.label || order.status }}
-          </span>
-          <span class="text-text-muted">&#8594;</span>
+        <div class="flex items-center justify-between md:gap-8">
+          <p class="text-sm text-fl-muted md:hidden">{{ new Date(order.created_at).toLocaleDateString('zh-TW') }}</p>
+          <div class="flex items-center gap-3 md:gap-8">
+            <span class="text-[17px] font-bold md:text-xl">NT$ {{ order.total_amount.toLocaleString() }}</span>
+            <span class="hidden rounded px-3.5 py-1.5 text-sm font-bold md:inline" :class="statusMap[order.status]?.cls">{{ statusMap[order.status]?.label || order.status }}</span>
+            <%- include('../partials/icon', { name: 'arrow-right', cls: 'h-[18px] w-[18px] text-fl-ink transition-transform group-hover:translate-x-1 md:h-5 md:w-5' }) %>
+          </div>
         </div>
-      </div>
-    </a>
-  </div>
+      </a>
+    </li>
+  </ul>
 </div>

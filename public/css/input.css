@@ -12,10 +12,54 @@
   --color-text-primary: #2C2A28;
   --color-text-secondary: #6B6560;
   --color-text-muted: #9A948E;
+
+  /* Front redesign tokens (fl-*): front pages only, admin keeps the tokens above */
+  --color-fl-mist: #E8F0E4;
+  --color-fl-ink: #16261D;
+  --color-fl-ink-line: #2E4538;
+  --color-fl-ink-soft: #A9BDAF;
+  --color-fl-peony: #D81B60;
+  --color-fl-peony-dark: #B3124F;
+  --color-fl-leaf: #2D6A4F;
+  --color-fl-blush: #F8D7E1;
+  --color-fl-muted: #55665B;
+  --color-fl-line: #C3D3C2;
+  --font-display: 'Noto Serif TC', serif;
 }
 
 body {
   font-family: 'Noto Sans TC', sans-serif;
   background-color: var(--color-cream);
   color: var(--color-text-primary);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-fl-peony);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .page-x {
+    @apply mx-auto w-full max-w-[1440px] px-5 md:px-20;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded bg-fl-peony px-9 py-4 text-[17px] font-bold text-white transition-colors hover:bg-fl-peony-dark disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded border border-fl-ink bg-transparent px-9 py-4 text-base font-bold text-fl-ink transition-colors hover:bg-fl-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .field-input {
+    @apply h-[52px] w-full rounded border border-fl-line bg-white px-4 text-base text-fl-ink placeholder:text-[#657569] focus:border-fl-ink focus:outline-none md:h-14;
+  }
+  .stepper {
+    @apply inline-flex items-center rounded border border-fl-ink;
+  }
+  .stepper button {
+    @apply flex h-10 w-10 items-center justify-center text-fl-ink transition-colors hover:bg-fl-ink hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-fl-ink md:h-11 md:w-11;
+  }
+  .stepper span {
+    @apply flex h-10 w-10 items-center justify-center text-base font-bold md:h-11 md:w-12;
+  }
 }

@@ -8,9 +8,9 @@ createApp({
     const loading = ref(true);
 
     const statusMap = {
-      pending: { label: '待付款', cls: 'bg-apricot/20 text-apricot' },
-      paid: { label: '已付款', cls: 'bg-sage/20 text-sage' },
-      failed: { label: '付款失敗', cls: 'bg-red-100 text-red-600' },
+      pending: { label: '待付款', cls: 'bg-fl-blush text-[#8E0F44]' },
+      paid: { label: '已付款', cls: 'bg-[#CFE5D6] text-[#1F5139]' },
+      failed: { label: '付款失敗', cls: 'bg-[#F3D0D0] text-[#8A1C1C]' },
     };
 
     onMounted(async function () {

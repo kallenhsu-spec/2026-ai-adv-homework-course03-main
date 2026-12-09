@@ -43,14 +43,14 @@
 │   ├── layouts/
 │   │   ├── front.ejs            # 前台外殼：header + <%- body %> + footer + 共用 script
 │   │   └── admin.ejs            # 後台外殼：admin-header + sidebar + body；載入時執行 Auth.requireAdmin()
-│   ├── partials/                # head / header / footer / notification / admin-header / admin-sidebar
+│   ├── partials/                # head / header（含手機選單）/ footer / icon（lucide SVG，`include('icon',{name,cls})`）/ notification / admin-header / admin-sidebar
 │   └── pages/                   # 各頁面內容（皆以 <div id="app"> 作為 Vue 掛載點）
 │       ├── index.ejs, product-detail.ejs, cart.ejs, checkout.ejs,
 │       │   login.ejs, orders.ejs, order-detail.ejs, 404.ejs
 │       └── admin/products.ejs, admin/orders.ejs
 │
 └── public/                      # 靜態資源（express.static）
-    ├── css/input.css            # Tailwind 4 入口 + @theme 自訂色票
+    ├── css/input.css            # Tailwind 4 入口 + @theme 自訂色票（`rose-*` 供後台、`fl-*` 供改版後前台）+ 共用 class（page-x、btn-primary、btn-outline、field-input、stepper）
     ├── css/output.css           # 建置產物（.gitignore 忽略；由 npm run css:build 產生）
     ├── stylesheets/style.css    # Express generator 殘留的舊樣式，目前未被任何模板引用
     └── js/

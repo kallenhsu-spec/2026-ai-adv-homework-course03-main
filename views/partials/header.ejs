@@ -1,26 +1,41 @@
-<header class="sticky top-0 z-50 bg-white shadow-sm border-b border-rose-bg">
-  <div class="max-w-7xl mx-auto flex items-center justify-between px-4 h-16">
-    <a href="/" class="text-xl font-bold text-rose-primary" style="font-family: 'Noto Serif TC', serif;">
-      花漾生活
+<header class="sticky top-0 z-50 border-b border-fl-line bg-fl-mist">
+  <div class="page-x flex h-16 items-center justify-between md:h-20">
+    <a href="/" class="flex items-baseline gap-2.5">
+      <span class="font-display text-2xl font-black text-fl-ink md:text-[28px]">花漾生活</span>
+      <span class="hidden text-[13px] text-fl-muted md:inline">Flower Life</span>
     </a>
 
-    <nav class="flex items-center gap-6 text-sm text-text-secondary">
-      <a href="/" class="hover:text-rose-primary transition-colors">商品列表</a>
-      <a href="/cart" class="hover:text-rose-primary transition-colors relative">
-        購物車
+    <nav class="flex items-center gap-10 text-base font-medium text-fl-ink" aria-label="主選單">
+      <a href="/" class="hidden transition-colors hover:text-fl-peony md:inline">商品列表</a>
+      <a href="/cart" class="flex items-center gap-1.5 transition-colors hover:text-fl-peony md:gap-2" aria-label="購物車">
+        <span class="hidden md:inline">購物車</span>
+        <%- include('icon', { name: 'shopping-bag', cls: 'h-6 w-6 md:hidden' }) %>
         <span
           id="cart-badge"
-          class="absolute -top-2 -right-4 bg-rose-primary text-white text-xs rounded-full w-5 h-5 items-center justify-center"
+          class="h-[22px] min-w-[22px] items-center justify-center rounded-full bg-fl-peony px-1 text-xs font-bold text-white"
           style="display: none;"
         ></span>
       </a>
-      <a id="orders-link" href="/orders" class="hover:text-rose-primary transition-colors" style="display: none;">
-        我的訂單
-      </a>
+      <a id="orders-link" href="/orders" class="hidden transition-colors hover:text-fl-peony md:inline" style="display: none;">我的訂單</a>
     </nav>
 
-    <div id="auth-nav" class="flex items-center gap-4 text-sm">
-      <a href="/login" class="bg-rose-primary text-white px-4 py-1.5 rounded-full hover:bg-rose-dark transition-colors">登入</a>
+    <div id="auth-nav" class="hidden items-center gap-4 text-[15px] md:flex">
+      <a href="/login" class="rounded bg-fl-ink px-6 py-2.5 font-bold text-white transition-colors hover:bg-fl-leaf">登入</a>
+    </div>
+
+    <button id="menu-toggle" type="button" class="md:hidden" aria-label="開啟選單" aria-expanded="false" aria-controls="mobile-menu">
+      <span data-icon="open"><%- include('icon', { name: 'menu', cls: 'h-6 w-6' }) %></span>
+      <span data-icon="close" class="hidden"><%- include('icon', { name: 'x', cls: 'h-6 w-6' }) %></span>
+    </button>
+  </div>
+
+  <div id="mobile-menu" class="hidden border-t border-fl-line bg-fl-mist md:hidden">
+    <div class="page-x flex flex-col gap-1 py-3 text-base font-medium text-fl-ink">
+      <a href="/" class="py-3">商品列表</a>
+      <a id="orders-link-mobile" href="/orders" class="py-3" style="display: none;">我的訂單</a>
+      <div id="auth-nav-mobile" class="flex items-center gap-4 border-t border-fl-line py-3 text-[15px]">
+        <a href="/login" class="rounded bg-fl-ink px-6 py-2.5 font-bold text-white">登入</a>
+      </div>
     </div>
   </div>
 </header>
