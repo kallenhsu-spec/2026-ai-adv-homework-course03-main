@@ -104,8 +104,11 @@ function writeReport(ok, error) {
     await step('Add one product to cart', async () => {
       await page.goto(`${TARGET_URL}/`);
       await page.locator('article').first().waitFor({ timeout: 15000 });
-      productName = (await page.locator('article h3').first().innerText()).trim();
-      await page.locator('article button:has-text("加入購物車")').first().click();
+      // Pick the first in-stock product: sold-out cards show「已售完」instead, so take name and button from the same article.
+      const card = page.locator('article').filter({ has: page.locator('button:has-text("加入購物車")') }).first();
+      await card.waitFor({ timeout: 15000 });
+      productName = (await card.locator('h3').innerText()).trim();
+      await card.locator('button:has-text("加入購物車")').click();
       await page.getByText('已加入購物車').waitFor();
       return productName;
     });

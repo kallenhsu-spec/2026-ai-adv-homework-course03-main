@@ -32,7 +32,7 @@ bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh
 | 步驟 | 重點 |
 |---|---|
 | 登入 | `#login-email` / `#login-password`，預設 admin@hexschool.com / 12345678 |
-| 加入購物車 | 首頁第一個 `article` 的「加入購物車」，等「已加入購物車」提示 |
+| 加入購物車 | 首頁第一個「有庫存」的 `article`（含「加入購物車」按鈕者；售完會顯示「已售完」），商品名與按鈕取自同一張卡片；等「已加入購物車」提示 |
 | 結帳 | `#recipient-name` / `#recipient-email` / `#recipient-address` → 「確認送出訂單」，進訂單頁（待付款） |
 | 前往綠界 | 按「前往綠界付款」，會導到 `payment-stage.ecpay.com.tw`；腳本只在此網域輸入卡號，防止誤填到正式站 |
 | 填信用卡 | 必須用 `pressSequentially` 逐字輸入。綠界靠鍵盤事件組卡號，`fill()` 會讓頁面回「請輸入信用卡卡號」 |
@@ -47,7 +47,7 @@ bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh
 
 - 需要網路連到 `payment-stage.ecpay.com.tw`。本專案 `.claude/settings.json` 的沙盒 `allowedDomains` 已加入此網域；若在別的環境被擋，需放行它。
 - Chrome 在沙盒內會因 crashpad／socket 目錄寫入被擋而無法啟動，所以 `.claude/settings.json` 的 `sandbox.excludedCommands` 已放行 `bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh`（只放行這一條）。請**一字不差**用這個指令執行，不要加環境變數前綴或用 `cd ... &&` 串接，否則可能不符合排除規則而被沙盒擋下（比對方式我沒有驗證，這是保守寫法）。若 Chrome 啟動失敗，`report.md` 會寫明原因。
-- `.env` 若是 `ECPAY_ENV=production`，腳本會直接中止。
+- 專案根目錄 `.env` 若是 `ECPAY_ENV=production`，腳本會直接中止（沿用已在跑的 server 時也會檢查 `.env`，但無法得知該 server 實際載入的設定，仍以「只在 `payment-stage.ecpay.com.tw` 輸入卡號」的網域檢查兜底）。
 - 若使用者本機已有 server 在跑，測試會在它的資料庫多一張已付款訂單。
 - 綠界頁面改版時，選擇器（`#CCpart1`…、「立即付款」）可能失效；失敗截圖會顯示當下頁面，據此更新 `scripts/checkout.e2e.js`。
 - 此 skill 不涵蓋：手機版、錯誤卡號、付款失敗分支、註冊流程。

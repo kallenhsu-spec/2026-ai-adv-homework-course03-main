@@ -1542,6 +1542,53 @@
         }
       }
     },
+    "/api/payments/ecpay/return": {
+      "post": {
+        "summary": "綠界付款結果通知（ReturnURL，Server Notify）",
+        "description": "由綠界伺服器呼叫，不使用 JWT。驗證 CheckMacValue 後比對金額並更新付款與訂單狀態，回應純文字 `1|OK`。",
+        "tags": [
+          "Payments"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "MerchantTradeNo": {
+                    "type": "string"
+                  },
+                  "RtnCode": {
+                    "type": "string"
+                  },
+                  "TradeAmt": {
+                    "type": "string"
+                  },
+                  "TradeNo": {
+                    "type": "string"
+                  },
+                  "PaymentType": {
+                    "type": "string"
+                  },
+                  "CheckMacValue": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "純文字 `1|OK`"
+          },
+          "400": {
+            "description": "純文字 `0|...`（簽章錯誤、金額不符或查無交易）"
+          }
+        }
+      }
+    },
     "/api/products": {
       "get": {
         "summary": "取得商品列表",

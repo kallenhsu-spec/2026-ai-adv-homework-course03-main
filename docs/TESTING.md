@@ -138,6 +138,23 @@ it('should mark order as paid when ECPay reports TradeStatus=1', async () => {
 
 ---
 
+### 5.1 瀏覽器 E2E（Playwright，skill `ecpay-checkout-e2e`）
+
+與 Vitest 分開，**不在 `npm test` 內**。用真實 Chrome 跑完整結帳：登入 admin → 加入第一個有庫存的商品 → 結帳 → 綠界 **staging** 信用卡付款（測試卡 `4311-9522-2222-2222`、3D 驗證碼 `1234`）→ 回訂單頁確認 `paid`。
+
+```bash
+bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh   # 或在 Claude Code 說「跑一次結帳 E2E」
+```
+
+- **指令要一字不差**：`.claude/settings.json` 只放行這一條讓 Chrome 在沙盒外啟動；不要加環境變數前綴或 `cd ... &&`。可用 `PORT`、`HEADLESS=1` 調整。
+- 腳本若發現沒有 server 會自行啟動（結束時關閉）；若 `:3001` 已有 server 則沿用，**該 DB 會多一張已付款訂單**並扣庫存。
+- `.env` 為 `ECPAY_ENV=production` 時直接中止；卡號只會輸入在 `payment-stage.ecpay.com.tw`。
+- 需對外連線到綠界 staging；首次執行會把 Playwright 安裝到 `$TMPDIR/ecpay-e2e-deps`。
+- **產出**：`e2e-screenshots/<YYYYMMDD-HHMMSS>/`（已列入 `.gitignore`），含逐步截圖、`report.md`、`report.json`。失敗時最後一張截圖即為當下頁面。
+- 涵蓋範圍僅桌機版成功路徑；不含手機版、錯誤卡號、付款失敗、註冊。
+
+---
+
 ## 6. 覆蓋缺口（已知尚未測試）
 
 | 範圍 | 缺少的案例 |

@@ -16,6 +16,8 @@
 
 - 2026-12-09：前台 8 頁改版為「拱形花店櫥窗」風格，桌機與手機皆對應（設計稿 `design/frontend-design.pen`）。新增 `fl-*` 設計代號、`Noto Serif TC` 900 標題、共用 Header（含手機選單）／Footer、`partials/icon.ejs`；後台維持原 `rose-*` 樣式。首頁商品每頁由 9 筆改為 8 筆（4 欄 × 2 列），移除重複的「精選推薦」區與三張服務卡
 
+- 2026-12-15：綠界結帳瀏覽器 E2E skill `ecpay-checkout-e2e`（Playwright；登入 → 加購物車 → 結帳 → 綠界 staging 付款 → 確認 `paid`），輸出逐步截圖與報告至 `e2e-screenshots/`。商品選取改為取首個「有庫存」卡片（名稱與按鈕同卡），`run.sh` 的 production 檢查提前至沿用 server 之前。用法見 TESTING.md §5.1
+
 ### Removed
 - 2026-11-30：模擬付款 `PATCH /api/orders/:id/pay` 與前端「付款成功/失敗」按鈕
 

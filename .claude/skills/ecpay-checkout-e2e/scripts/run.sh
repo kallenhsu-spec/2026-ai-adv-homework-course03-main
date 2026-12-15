@@ -35,15 +35,16 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Never drive a real card flow against production credentials (checked before reusing a running server too).
+if [ -f .env ] && grep -Eq '^ECPAY_ENV=production' .env; then
+  echo "ABORT: ECPAY_ENV=production in .env. This skill only runs against ECPay staging." >&2
+  exit 2
+fi
+
 if curl -s -o /dev/null "$TARGET_URL/"; then
   echo "Reusing the server already running on :$PORT (its database will get one extra paid order)."
 else
   if [ ! -f .env ]; then cp .env.example .env; CREATED_ENV=1; fi
-  # Never drive a real card flow against production credentials.
-  if grep -Eq '^ECPAY_ENV=production' .env; then
-    echo "ABORT: ECPAY_ENV=production in .env. This skill only runs against ECPay staging." >&2
-    exit 2
-  fi
   [ -f database.sqlite ] || CREATED_DB=1
   # BASE_URL must match PORT: ECPay sends the browser back to it after payment.
   PORT="$PORT" BASE_URL="$TARGET_URL" node server.js > "${TMPDIR:-/tmp}/ecpay-e2e-server.log" 2>&1 &
