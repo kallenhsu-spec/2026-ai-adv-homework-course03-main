@@ -1,4 +1,4 @@
-const { app, request } = require('../tests/setup');
+const { app, request } = require('./setup');
 
 describe('GET /api/shipping/quote', () => {
   const quote = (query) => request(app).get(`/api/shipping/quote?${query}`);

@@ -40,8 +40,8 @@ test: {
 
 | 順序 | 檔案 | 案例數 | 涵蓋範圍 | 前置資料來源 |
 |------|------|--------|---------|-------------|
-| 0a | `test/shipping.test.js` | 18 | 運費模組：宅配 / 超商、1,499 與 1,500、附加費組合、不合法輸入 | 無（純函式） |
-| 0b | `test/shippingQuote.test.js` | 13 | 試算端點回傳與參數驗證 | 無 |
+| 0a | `tests/shipping.test.js` | 18 | 運費模組：宅配 / 超商、1,499 與 1,500、附加費組合、不合法輸入 | 無（純函式） |
+| 0b | `tests/shippingQuote.test.js` | 13 | 試算端點回傳與參數驗證 | 無 |
 | 1 | `tests/auth.test.js` | 6 | 註冊成功、重複 Email 409、登入成功、密碼錯 401、profile 有 / 無 token | 內部自建；使用種子 admin 登入 |
 | 2 | `tests/products.test.js` | 4 | 列表、分頁 `page=1&limit=2`、詳情、不存在 404 | 種子商品 |
 | 3 | `tests/cart.test.js` | 6 | 訪客：加入 / 取得 / 修改 / 刪除；登入模式加入；不存在商品 404 | `beforeAll` 取 `products[0].id` |
@@ -83,7 +83,7 @@ const { app, request, getAdminToken, registerUser } = require('./setup');
 
 ## 5. 撰寫新測試的步驟
 
-1. 在 `tests/` 建立 `<領域>.test.js`（命名對應路由檔）。運費模組的測試例外，放在 `test/`（作業規格指定）。
+1. 在 `tests/` 建立 `<領域>.test.js`（命名對應路由檔）。
 2. 檔頭引入輔助函式：`const { app, request, getAdminToken, registerUser } = require('./setup');`（**使用 `require`，不要 `import`**）。
 3. 用 `describe` / `it`（globals 已啟用）。需要共用狀態用 `let` 宣告在 `describe` 內，在 `beforeAll` 或前一個 `it` 設定。
 4. 為每個測試**自備資料**（`registerUser()`、透過 API 加購物車、建單），不要假設 DB 為空或特定使用者存在。
