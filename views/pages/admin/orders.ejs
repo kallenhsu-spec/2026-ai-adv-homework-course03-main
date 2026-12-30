@@ -114,6 +114,7 @@
             <p class="text-text-primary">{{ detailOrder.recipient_name }}</p>
             <p class="text-text-secondary">{{ detailOrder.recipient_email }}</p>
             <p class="text-text-secondary">{{ detailOrder.recipient_address }}</p>
+            <p class="text-text-secondary">{{ detailOrder.delivery_method === 'cvs' ? '超商取貨' : '宅配' }}<template v-if="detailOrder.is_remote">・偏遠地區</template><template v-if="detailOrder.is_urgent">・當日急件</template></p>
           </div>
 
           <div class="border-t border-gray-100 pt-4">
@@ -136,7 +137,9 @@
                 </tr>
               </tbody>
             </table>
-            <div class="flex justify-end mt-3 pt-2 border-t border-gray-100">
+            <div class="flex flex-col items-end gap-1 mt-3 pt-2 border-t border-gray-100">
+              <span class="text-text-muted">商品小計 NT$ {{ (detailOrder.total_amount - detailOrder.shipping_fee).toLocaleString() }}</span>
+              <span class="text-text-muted">運費 NT$ {{ detailOrder.shipping_fee.toLocaleString() }}</span>
               <span class="font-bold text-rose-primary text-lg">總計 NT$ {{ detailOrder.total_amount.toLocaleString() }}</span>
             </div>
           </div>

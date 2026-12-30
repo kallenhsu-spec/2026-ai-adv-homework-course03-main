@@ -14,16 +14,16 @@
   <template v-else>
     <!-- Free shipping progress -->
     <div class="mb-8 flex flex-col gap-2.5 md:mb-10">
-      <p v-if="total < 500" class="flex items-center gap-2 text-[15px] font-medium text-fl-ink md:text-base">
+      <p v-if="quote && total < quote.freeShippingThreshold" class="flex items-center gap-2 text-[15px] font-medium text-fl-ink md:text-base">
         <%- include('../partials/icon', { name: 'truck', cls: 'h-5 w-5 text-fl-leaf' }) %>
-        再買 NT$ {{ (500 - total).toLocaleString() }} 即可享免運費
+        宅配再買 NT$ {{ (quote.freeShippingThreshold - total).toLocaleString() }} 即可免基本運費
       </p>
-      <p v-else class="flex items-center gap-2 text-[15px] font-bold text-fl-leaf md:text-base">
+      <p v-else-if="quote" class="flex items-center gap-2 text-[15px] font-bold text-fl-leaf md:text-base">
         <%- include('../partials/icon', { name: 'circle-check', cls: 'h-[18px] w-[18px] md:h-5 md:w-5' }) %>
-        已達免運門檻！
+        宅配已達免基本運費門檻！
       </p>
-      <div class="h-1.5 w-full overflow-hidden rounded-full bg-fl-line" role="progressbar" aria-valuemin="0" aria-valuemax="500" :aria-valuenow="Math.min(total, 500)">
-        <div class="h-full rounded-full bg-fl-leaf transition-all duration-500" :style="{ width: Math.min(100, total / 5) + '%' }"></div>
+      <div class="h-1.5 w-full overflow-hidden rounded-full bg-fl-line" role="progressbar" aria-valuemin="0" aria-valuemax="1500" :aria-valuenow="Math.min(total, 1500)">
+        <div class="h-full rounded-full bg-fl-leaf transition-all duration-500" :style="{ width: Math.min(100, total / 15) + '%' }"></div>
       </div>
     </div>
 
@@ -73,14 +73,15 @@
           <span class="font-medium">NT$ {{ total.toLocaleString() }}</span>
         </div>
         <div class="flex justify-between text-[15px] md:text-base">
-          <span class="text-fl-muted">運費</span>
-          <span class="font-medium">{{ total >= 500 ? '免運' : 'NT$ 150' }}</span>
+          <span class="text-fl-muted">運費（宅配試算）</span>
+          <span class="font-medium">{{ !quote ? (quoteFailed ? '—' : '計算中') : quote.shippingFee === 0 ? '免運' : 'NT$ ' + quote.shippingFee.toLocaleString() }}</span>
         </div>
         <div class="h-px bg-fl-line"></div>
         <div class="flex items-center justify-between">
           <span class="font-display text-lg font-bold md:text-xl">總計</span>
-          <span class="text-[28px] font-bold md:text-[32px]">NT$ {{ (total + (total >= 500 ? 0 : 150)).toLocaleString() }}</span>
+          <span class="text-[28px] font-bold md:text-[32px]">{{ quote ? 'NT$ ' + quote.total.toLocaleString() : (quoteFailed ? '—' : '計算中') }}</span>
         </div>
+        <p v-if="quoteFailed" role="alert" class="text-sm text-[#B3124F]">運費試算失敗。<button type="button" @click="loadQuote" class="font-bold underline">重新試算</button></p>
         <button @click="goCheckout" class="btn-primary w-full !py-[18px]">前往結帳</button>
       </aside>
     </div>

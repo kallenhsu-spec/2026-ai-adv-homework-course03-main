@@ -19,15 +19,15 @@
 | 購物車 | 訪客購物車登入後合併 | ⛔ |
 | 訂單 | 由購物車建立訂單（transaction 扣庫存） | ✅ |
 | 訂單 | 使用者訂單列表 / 詳情 | ✅ |
-| 付款 | ECPay 綠界 AIO 信用卡（主動查詢驗證） | 🟡（本地端；無 Server Notify；金額不含運費） |
-| 運費 | 前端顯示（滿 500 免運，否則 150） | 🟡（後端未計入） |
+| 付款 | ECPay 綠界 AIO 信用卡（主動查詢驗證） | 🟡（本地端；無 Server Notify；金額含運費） |
+| 運費 | 宅配 / 超商取貨 / 偏遠 / 急件，計入訂單總額 | ✅ |
 | 後台 | 商品列表 / 新增 / 編輯 / 刪除 | ✅ |
 | 後台 | 訂單列表（狀態篩選）/ 詳情 | ✅ |
 | 後台 | 訂單狀態手動修改、出貨、退款 | ⛔ |
 | 前端頁面 | 首頁、商品詳情、購物車、結帳、登入/註冊、我的訂單、訂單詳情、404 | ✅ |
 | 前端頁面 | 後台商品管理、後台訂單管理 | ✅ |
 | 工具 | OpenAPI spec 產生（`npm run openapi`） | ✅ |
-| 測試 | Vitest + Supertest 共 43 案例 | 🟡（見 TESTING.md 覆蓋缺口） |
+| 測試 | Vitest + Supertest 共 85 案例 | 🟡（見 TESTING.md 覆蓋缺口） |
 
 ---
 
@@ -158,20 +158,23 @@
 |------|------|------|
 | `recipientName` | ✅ | 非空 |
 | `recipientEmail` | ✅ | 同註冊的 Email regex |
-| `recipientAddress` | ✅ | 非空 |
+| `recipientAddress` | ✅ | 非空（超商取貨時填門市） |
+| `deliveryMethod` | ❌ | `home`（預設）或 `cvs` |
+| `isRemote` | ❌ | 布林，預設 `false`，僅限宅配 |
+| `isUrgent` | ❌ | 布林，預設 `false`，僅限宅配 |
 
-**驗證順序**：三欄位缺一 → 400 `VALIDATION_ERROR`「收件人姓名、Email 和地址為必填欄位」→ Email 格式 → 400「Email 格式不正確」→ 購物車為空 → 400 **`CART_EMPTY`**「購物車為空」→ 任一品項 `quantity > 當前庫存` → 400 **`STOCK_INSUFFICIENT`**「以下商品庫存不足：A, B」（列出所有不足商品名，以 `, ` 連接）。
+**驗證順序**：三欄位缺一 → 400 `VALIDATION_ERROR`「收件人姓名、Email 和地址為必填欄位」→ Email 格式 → 400「Email 格式不正確」→ 購物車為空 → 400 **`CART_EMPTY`**「購物車為空」→ 任一品項 `quantity > 當前庫存` → 400 **`STOCK_INSUFFICIENT`**「以下商品庫存不足：A, B」（列出所有不足商品名，以 `, ` 連接）→ 配送選項不合法（未知方式、非布林旗標、超商帶偏遠 / 急件）→ 400 `VALIDATION_ERROR`，購物車與庫存不變。
 
 **Transaction（`db.transaction`，全成功或全回滾）**：
-1. `INSERT orders`（`status` 取預設 `pending`，`total_amount` = Σ 單價 × 數量）。
+1. `INSERT orders`（`status` 取預設 `pending`，`total_amount` = Σ 單價 × 數量 + `shipping_fee`）。
 2. 逐一 `INSERT order_items`（寫入 `product_name`、`product_price` **快照**）。
 3. 逐一 `UPDATE products SET stock = stock - quantity`。
 4. `DELETE FROM cart_items WHERE user_id = ?`（清空該使用者購物車）。
 
 - **只讀取 `user_id` 的購物車**，訪客（session）購物車不會被下單。
 - `order_no` 格式 `ORD-YYYYMMDD-XXXXX`（UTC 日期；5 碼為 uuid 前綴大寫）。
-- 成功回 **201**：`data: { id, order_no, total_amount, status:'pending', items:[{product_name, product_price, quantity}], created_at }`，`message: '訂單建立成功'`。
-- **`total_amount` 不含運費**（見 ARCHITECTURE.md §7.5）。
+- 成功回 **201**：`data: { id, order_no, total_amount, shipping_fee, delivery_method, is_remote, is_urgent, status:'pending', items:[{product_name, product_price, quantity}], created_at }`，`message: '訂單建立成功'`。
+- **`total_amount` 含運費**（規則見 ARCHITECTURE.md §7.5）。
 - `recipient*` 以使用者輸入為準，與登入帳號資料無關。
 - 沒有冪等機制：連點兩次若第一次已清空購物車，第二次會得到 `CART_EMPTY`；前端另以 `submitting` 旗標防連點。
 
@@ -187,7 +190,7 @@
 
 本地端**收不到綠界 Server Notify**，因此付款結果由後端主動呼叫 `QueryTradeInfo/V5` 確認；部署到公開網址後，另可由 `POST /api/payments/ecpay/return` 接收綠界通知。
 
-**`POST /api/orders/:id/ecpay/checkout`**：僅本人、`pending` 訂單（他人 404、非 pending 400 `INVALID_STATUS`）。每次呼叫建立一筆 `payments`（新 `MerchantTradeNo`，`EC`+英數 ≤20），回 `data: { action, fields, merchantTradeNo }`，前端以隱藏表單 POST 導轉綠界。`TotalAmount = total_amount`（不含運費）。
+**`POST /api/orders/:id/ecpay/checkout`**：僅本人、`pending` 訂單（他人 404、非 pending 400 `INVALID_STATUS`）。每次呼叫建立一筆 `payments`（新 `MerchantTradeNo`，`EC`+英數 ≤20），回 `data: { action, fields, merchantTradeNo }`，前端以隱藏表單 POST 導轉綠界。`TotalAmount = total_amount`（含運費）。
 
 **`POST /api/orders/:id/ecpay/verify`**：
 - 已 `paid` → 直接回現況（冪等，不再查綠界）。
@@ -202,6 +205,12 @@
 **狀態機**：`pending → paid`。失敗付款不使訂單 `failed`（`failed` 狀態目前不會被寫入）；庫存在建單時已扣，不回補。
 **前端**：訂單頁「前往綠界付款」「查詢付款結果」；從綠界 `ClientBackURL` 回站（`?payment=check`）時自動查詢一次。
 **測試**：測試信用卡 `4311-9522-2222-2222`、3D 驗證碼 `1234`；商店後台「模擬付款」不會讓 `TradeStatus` 變 1。
+
+---
+
+### 4.5 `GET /api/shipping/quote` — 運費試算 ✅（公開）
+
+查詢參數：`subtotal`（必填，非負整數）、`deliveryMethod`、`isRemote`、`isUrgent`（`true` / `false`）。回傳 `{ subtotal, baseFee, remoteSurcharge, urgentSurcharge, shippingFee, total, freeShippingThreshold }`；參數不合法 → 400 `VALIDATION_ERROR`。
 
 ---
 
@@ -267,10 +276,10 @@
 
 | 頁面 | 認證要求 | 行為重點 |
 |------|----------|---------|
-| `/` 首頁 | 無 | Hero + 精選區（取列表前 4 筆，搭配前端寫死的 4 張精選圖 `featuredImages`）+ 商品格（9 筆/頁，頁碼按鈕）+ 品牌賣點（含「滿額免運」文案）；卡片「加入購物車」`quantity:1`，防連點旗標 `_adding`；點卡片進詳情 |
+| `/` 首頁 | 無 | Hero + 精選區（取列表前 4 筆，搭配前端寫死的 4 張精選圖 `featuredImages`）+ 商品格（9 筆/頁，頁碼按鈕）+ 品牌賣點（含「宅配滿額免基本運費」文案）；卡片「加入購物車」`quantity:1`，防連點旗標 `_adding`；點卡片進詳情 |
 | `/products/:id` | 無 | 取詳情；API 失敗一律顯示 notFound；數量選擇器上限 = `stock`；加入購物車後徽章 +1 |
-| `/cart` | 無（訪客可用） | 顯示免運提示（`total < 500` 顯示「再買 NT$ x 即可享免運」）、數量 ± 按鈕（呼叫 PATCH，後端錯誤只顯示「更新數量失敗」）、刪除前確認視窗；「前往結帳」未登入 → `/login?redirect=/checkout` |
-| `/checkout` | 前端 `requireAuth` | 載入購物車（空或失敗 → 導回 `/cart`）；表單三欄驗證；顯示小計 / 運費 / 應付；送出成功導向 `/orders/:id` |
+| `/cart` | 無（訪客可用） | 以宅配試算運費並顯示免基本運費進度（門檻 1,500）、數量 ± 按鈕（呼叫 PATCH，後端錯誤只顯示「更新數量失敗」）、刪除前確認視窗；「前往結帳」未登入 → `/login?redirect=/checkout` |
+| `/checkout` | 前端 `requireAuth` | 載入購物車（空或失敗 → 導回 `/cart`）；表單三欄驗證；選配送方式與偏遠 / 急件（超商時隱藏）；顯示試算的小計 / 運費 / 總計，試算完成前不可送出；送出成功導向 `/orders/:id` |
 | `/login` | 無 | 登入 / 註冊分頁；成功後 `Auth.login`，導向 `?redirect=` 參數或 `/`（**未檢查 redirect 是否為站內路徑**） |
 | `/orders` | 前端 `requireAuth` | 我的訂單列表（狀態標籤：待付款 / 已付款 / 付款失敗） |
 | `/orders/:id` | 前端 `requireAuth` | 訂單詳情；`status==='pending'` 才顯示「前往綠界付款」「查詢付款結果」按鈕；從綠界 `ClientBackURL` 回站（`?payment=check`）時自動呼叫 verify；結果橫幅依 verify 回傳的 `state` 顯示 |
@@ -285,7 +294,6 @@
 ## 8. 未實作 / 後續可擴充（Roadmap 候選）
 
 - ECPay 金流與付款回呼（含驗簽、冪等處理）
-- 後端納入運費計算（目前僅前端顯示）
 - 訪客購物車登入後合併
 - 商品刪除時處理購物車 FK（回 409 或連帶清除）
 - 失敗訂單回補庫存 / 允許重新付款

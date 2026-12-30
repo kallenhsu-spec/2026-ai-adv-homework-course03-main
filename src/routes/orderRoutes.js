@@ -4,6 +4,7 @@ const db = require('../database');
 const authMiddleware = require('../middleware/authMiddleware');
 const ecpay = require('../services/ecpay');
 const { settlePaid } = require('../services/paymentSettlement');
+const { calculateShipping, ShippingError } = require('../utils/shipping');
 
 const VERIFY_MIN_INTERVAL_MS = 10 * 1000;
 
@@ -41,6 +42,20 @@ function generateOrderNo() {
  *                 format: email
  *               recipientAddress:
  *                 type: string
+ *                 description: 收件地址；超商取貨時填取貨門市
+ *               deliveryMethod:
+ *                 type: string
+ *                 enum: [home, cvs]
+ *                 default: home
+ *                 description: home 宅配（120 元，小計滿 1500 免收）、cvs 超商取貨（固定 60 元）
+ *               isRemote:
+ *                 type: boolean
+ *                 default: false
+ *                 description: 偏遠地區加收 200 元，僅限宅配
+ *               isUrgent:
+ *                 type: boolean
+ *                 default: false
+ *                 description: 當日急件加收 250 元，僅限宅配
  *     responses:
  *       201:
  *         description: 訂單建立成功
@@ -58,6 +73,18 @@ function generateOrderNo() {
  *                       type: string
  *                     total_amount:
  *                       type: integer
+ *                       description: 商品小計 + 運費
+ *                     shipping_fee:
+ *                       type: integer
+ *                     delivery_method:
+ *                       type: string
+ *                       enum: [home, cvs]
+ *                     is_remote:
+ *                       type: integer
+ *                       enum: [0, 1]
+ *                     is_urgent:
+ *                       type: integer
+ *                       enum: [0, 1]
  *                     status:
  *                       type: string
  *                     items:
@@ -79,7 +106,7 @@ function generateOrderNo() {
  *                 message:
  *                   type: string
  *       400:
- *         description: 購物車為空或庫存不足或收件資訊缺失
+ *         description: 購物車為空、庫存不足、收件資訊缺失或配送選項不正確
  */
 router.post('/', (req, res) => {
   const { recipientName, recipientEmail, recipientAddress } = req.body;
@@ -131,9 +158,19 @@ router.post('/', (req, res) => {
   }
 
   // Calculate total
-  const totalAmount = cartItems.reduce(
+  const subtotal = cartItems.reduce(
     (sum, item) => sum + item.product_price * item.quantity, 0
   );
+
+  const { deliveryMethod = 'home', isRemote = false, isUrgent = false } = req.body;
+  let shippingFee;
+  try {
+    ({ shippingFee } = calculateShipping({ subtotal, deliveryMethod, isRemote, isUrgent }));
+  } catch (err) {
+    if (!(err instanceof ShippingError)) throw err;
+    return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: err.message });
+  }
+  const totalAmount = subtotal + shippingFee;
 
   const orderId = uuidv4();
   const orderNo = generateOrderNo();
@@ -141,9 +178,11 @@ router.post('/', (req, res) => {
   // Transaction: create order, order items, deduct stock, clear cart
   const createOrder = db.transaction(() => {
     db.prepare(
-      `INSERT INTO orders (id, order_no, user_id, recipient_name, recipient_email, recipient_address, total_amount)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).run(orderId, orderNo, userId, recipientName, recipientEmail, recipientAddress, totalAmount);
+      `INSERT INTO orders (id, order_no, user_id, recipient_name, recipient_email, recipient_address, total_amount,
+                           shipping_fee, delivery_method, is_remote, is_urgent)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(orderId, orderNo, userId, recipientName, recipientEmail, recipientAddress, totalAmount,
+      shippingFee, deliveryMethod, Number(isRemote), Number(isUrgent));
 
     const insertItem = db.prepare(
       `INSERT INTO order_items (id, order_id, product_id, product_name, product_price, quantity)
@@ -172,6 +211,10 @@ router.post('/', (req, res) => {
       id: order.id,
       order_no: order.order_no,
       total_amount: order.total_amount,
+      shipping_fee: order.shipping_fee,
+      delivery_method: order.delivery_method,
+      is_remote: order.is_remote,
+      is_urgent: order.is_urgent,
       status: order.status,
       items: orderItems,
       created_at: order.created_at
@@ -270,6 +313,17 @@ router.get('/', (req, res) => {
  *                       type: string
  *                     total_amount:
  *                       type: integer
+ *                     shipping_fee:
+ *                       type: integer
+ *                     delivery_method:
+ *                       type: string
+ *                       enum: [home, cvs]
+ *                     is_remote:
+ *                       type: integer
+ *                       enum: [0, 1]
+ *                     is_urgent:
+ *                       type: integer
+ *                       enum: [0, 1]
  *                     status:
  *                       type: string
  *                     created_at:

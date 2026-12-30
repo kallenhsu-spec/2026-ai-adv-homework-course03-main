@@ -49,7 +49,7 @@
 | `POST /api/auth/register` | `email`, `password`, `name` |
 | `POST /api/cart` | `productId`, `quantity`（**camelCase**） |
 | `PATCH /api/cart/:itemId` | `quantity` |
-| `POST /api/orders` | `recipientName`, `recipientEmail`, `recipientAddress`（**camelCase**，DB 為 `recipient_name` …） |
+| `POST /api/orders` | `recipientName`, `recipientEmail`, `recipientAddress`, `deliveryMethod`, `isRemote`, `isUrgent`（**camelCase**，DB 為 `recipient_name` …） |
 | `POST /api/orders/:id/ecpay/checkout`、`/ecpay/verify` | 無 body |
 | `POST/PUT /api/admin/products` | `name`, `description`, `price`, `stock`, `image_url`（**snake_case**） |
 
@@ -150,7 +150,7 @@
 1. 修改 `src/database.js` 的 `CREATE TABLE IF NOT EXISTS`（新表直接加；既有表欄位異動**不會**套用到既有 DB 檔）。
 2. 開發環境：停止伺服器 → 刪除 `database.sqlite`、`database.sqlite-wal`、`database.sqlite-shm` 三個檔 → 重啟（會重建並重新種子）。
    - ⚠️ 這會清空所有資料；測試資料與開發資料共用同一個 DB 檔（見 TESTING.md）。
-3. 若必須保留資料，另寫 `ALTER TABLE` 腳本並在計畫文件中記錄。
+3. 若必須保留資料，在 `database.js` 寫冪等的 `ALTER TABLE`（參考 `addShippingColumns`）並在計畫文件中記錄。
 4. 約束（`CHECK` / `FOREIGN KEY`）是最後防線，應用層驗證仍須存在以回傳友善訊息。
 5. 注意 `foreign_keys = ON`：新增 FK 時要考慮刪除流程（例如商品被購物車引用時刪除會 500）。
 6. 更新 ARCHITECTURE.md §6 的 schema 描述。
@@ -163,7 +163,7 @@
 每個端點上方使用 `@openapi` 區塊，內容為 **YAML**（以 ` * ` 前綴縮排）。由 `swagger-jsdoc` 掃描 `src/routes/*.js`，`npm run openapi` 輸出 `openapi.json`。
 
 規則：
-- `tags` 使用：`Auth`、`Products`、`Cart`、`Orders`、`Admin Products`、`Admin Orders`（新領域自訂新 tag）。
+- `tags` 使用：`Auth`、`Products`、`Cart`、`Orders`、`Shipping`、`Admin Products`、`Admin Orders`（新領域自訂新 tag）。
 - 認證：JWT 端點 `security: [ - bearerAuth: [] ]`；**購物車**同時列 `bearerAuth` 與 `sessionId` 兩項（`sessionId` 對應 header `X-Session-Id`）；公開端點省略 `security`。
 - `summary` 用繁體中文簡述。
 - 必須描述 `requestBody`（含 `required` 欄位清單）、`parameters`、各狀態碼 `responses`（至少 200/201 結構與主要錯誤碼）。

@@ -35,7 +35,8 @@
           <h2 class="font-display text-xl font-bold md:text-[22px]">收件資訊</h2>
           <p class="text-[15px] text-fl-muted md:text-base">收件人：{{ order.recipient_name }}</p>
           <p class="text-[15px] text-fl-muted md:text-base">Email：{{ order.recipient_email }}</p>
-          <p class="text-[15px] text-fl-muted md:text-base">地址：{{ order.recipient_address }}</p>
+          <p class="text-[15px] text-fl-muted md:text-base">{{ order.delivery_method === 'cvs' ? '取貨門市' : '地址' }}：{{ order.recipient_address }}</p>
+          <p class="text-[15px] text-fl-muted md:text-base">配送方式：{{ order.delivery_method === 'cvs' ? '超商取貨' : '宅配' }}<template v-if="order.is_remote">・偏遠地區</template><template v-if="order.is_urgent">・當日急件</template></p>
         </section>
 
         <!-- Items -->
@@ -59,6 +60,10 @@
               <span class="font-bold">NT$ {{ (item.product_price * item.quantity).toLocaleString() }}</span>
             </li>
           </ul>
+          <div class="flex flex-col gap-2 border-t border-fl-line py-4 text-[15px] md:items-end">
+            <div class="flex justify-between gap-8"><span class="text-fl-muted">商品小計</span><span>NT$ {{ (order.total_amount - order.shipping_fee).toLocaleString() }}</span></div>
+            <div class="flex justify-between gap-8"><span class="text-fl-muted">運費</span><span>NT$ {{ order.shipping_fee.toLocaleString() }}</span></div>
+          </div>
           <div class="flex items-center justify-between border-t border-fl-ink pt-4 md:justify-end md:gap-8 md:pt-5">
             <span class="font-display text-lg font-bold md:text-xl">總計</span>
             <span class="text-[26px] font-bold md:text-[28px]">NT$ {{ order.total_amount.toLocaleString() }}</span>

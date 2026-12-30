@@ -21,6 +21,8 @@
 │
 ├── src/
 │   ├── database.js              # 開啟 DB、PRAGMA、建表、種子資料；export 單例 db（better-sqlite3 Database）
+│   ├── utils/
+│   │   └── shipping.js          # 運費規則唯一來源（純函式，不碰 DB / HTTP）
 │   ├── middleware/
 │   │   ├── authMiddleware.js    # 強制 JWT 驗證；成功後寫入 req.user
 │   │   ├── adminMiddleware.js   # 檢查 req.user.role === 'admin'（必須接在 authMiddleware 之後）
@@ -35,6 +37,7 @@
 │       ├── cartRoutes.js        # /api/cart：雙模式認證購物車（內含 dualAuth、getOwnerCondition）
 │       ├── orderRoutes.js       # /api/orders：建立訂單、列表、詳情、綠界付款（checkout / verify）
 │       ├── paymentRoutes.js     # /api/payments：綠界 ReturnURL 通知（POST /ecpay/return，不經 JWT，回純文字 1|OK）
+│       ├── shippingRoutes.js    # /api/shipping：公開的運費試算（GET /quote）
 │       ├── adminProductRoutes.js# /api/admin/products：後台商品 CRUD
 │       ├── adminOrderRoutes.js  # /api/admin/orders：後台訂單列表（可篩狀態）與詳情
 │       └── pageRoutes.js        # 頁面路由（EJS 渲染），非 /api
@@ -101,10 +104,11 @@
 | `/api/cart` | `cartRoutes.js` | **雙模式**：JWT 或 `X-Session-Id` | 購物車 CRUD |
 | `/api/orders` | `orderRoutes.js` | JWT（`router.use(authMiddleware)`） | 建單、列表、詳情、綠界付款（checkout / verify） |
 | `/api/payments` | `paymentRoutes.js` | **不使用 JWT**（以 CheckMacValue 驗證來源） | 綠界 ReturnURL 付款通知 |
+| `/api/shipping` | `shippingRoutes.js` | 公開 | 運費試算（唯讀） |
 | `/api/admin/products` | `adminProductRoutes.js` | JWT + admin | 後台商品 CRUD |
 | `/api/admin/orders` | `adminOrderRoutes.js` | JWT + admin | 後台訂單列表 / 詳情 |
 
-掛載順序（`app.js`）：`/api/auth` → `/api/admin/products` → `/api/admin/orders` → `/api/products` → `/api/cart` → `/api/orders` → `/api/payments`。
+掛載順序（`app.js`）：`/api/auth` → `/api/admin/products` → `/api/admin/orders` → `/api/products` → `/api/cart` → `/api/orders` → `/api/payments` → `/api/shipping`。
 `/api/admin/*` 比 `/api/products` 先掛載，兩者前綴不重疊所以無衝突；新增路由時請避免前綴互相包含。
 
 ### 3.2 頁面路由（`pageRoutes.js`，掛在 `/`）
@@ -311,7 +315,11 @@
 | `recipient_name` | TEXT | NOT NULL | |
 | `recipient_email` | TEXT | NOT NULL | |
 | `recipient_address` | TEXT | NOT NULL | |
-| `total_amount` | INTEGER | NOT NULL | **商品小計，不含運費** |
+| `total_amount` | INTEGER | NOT NULL | **商品小計 + 運費** |
+| `shipping_fee` | INTEGER | NOT NULL DEFAULT 0 | 下單當下的運費快照（含附加費） |
+| `delivery_method` | TEXT | NOT NULL DEFAULT `'home'` | `home` 宅配 / `cvs` 超商取貨 |
+| `is_remote` | INTEGER | NOT NULL DEFAULT 0 | 偏遠地區（0 / 1） |
+| `is_urgent` | INTEGER | NOT NULL DEFAULT 0 | 當日急件（0 / 1） |
 | `status` | TEXT | NOT NULL DEFAULT `'pending'`，`CHECK(status IN ('pending','paid','failed'))` | |
 | `created_at` | TEXT | NOT NULL DEFAULT now | |
 
@@ -363,7 +371,7 @@ users 1───* orders 1───* order_items ·····(product_id, 無 FK)�
 
 ### 6.9 資料庫變更注意
 
-沒有 migration 機制，只有 `CREATE TABLE IF NOT EXISTS`。**修改既有表結構不會套用到已存在的 `database.sqlite`**，需手動刪除 DB 檔（`database.sqlite*` 三個檔）讓它重建，或自行寫 `ALTER TABLE`。
+沒有 migration 框架。`CREATE TABLE IF NOT EXISTS` **不會修改既有表**；`addShippingColumns()` 於啟動時偵測 `orders` 缺欄才 `ALTER TABLE` 補上（舊訂單運費為 0、總額不變）。其他結構異動需比照撰寫，或刪除 `database.sqlite*` 重建。
 
 ---
 
@@ -397,7 +405,10 @@ authMiddleware → req.user
 SELECT cart_items JOIN products WHERE user_id = ?
    ├─ 空 → 400 CART_EMPTY
    └─ 任一項 quantity > product.stock → 400 STOCK_INSUFFICIENT（列出商品名）
-totalAmount = Σ price × quantity   ← 不含運費
+subtotal = Σ price × quantity
+shippingFee = calculateShipping({ subtotal, deliveryMethod, isRemote, isUrgent })
+   └─ 選項不合法 → 400 VALIDATION_ERROR
+totalAmount = subtotal + shippingFee
 db.transaction:
    INSERT orders (status 預設 pending)
    for each item: INSERT order_items(快照) ; UPDATE products SET stock = stock - qty
@@ -430,10 +441,19 @@ order-detail（pending）→「前往綠界付款」
 **未實作**：OrderResultURL、非信用卡付款、退款、排程補查。切到正式環境前務必改用專屬商店金鑰並依 skill `guides/16` 檢查。
 **已實測（2026-12-09，staging）**：QueryTradeInfo 回應為 URL-encoded `key=value&...`，`CheckMacValue`（SHA256）驗證通過，查詢不需帶 `EncryptType`。尚未以真實刷卡的已付款交易驗證 `TradeStatus=1` 分支。
 
-### 7.5 運費（僅前端顯示）
+### 7.5 運費（`src/utils/shipping.js`）
 
-`cart.ejs` / `checkout.ejs` 內建邏輯：小計 `>= 500` 免運，否則加 NT$ 150，並顯示「應付總額」。
-**後端完全不知道運費**：`orders.total_amount`、`order_items`、API 回應都不含運費，訂單詳情頁顯示的金額是不含運費的小計。整合金流時要特別處理這個落差。
+| 項目 | 金額 | 條件 |
+|------|------|------|
+| 宅配基本運費 | 120 | 小計 ≥ 1,500 免收 |
+| 超商取貨 | 60 | 固定收取，不受滿額免運影響 |
+| 偏遠地區 | +200 | 僅宅配，免運時仍收 |
+| 當日急件 | +250 | 僅宅配，免運時仍收 |
+
+- 建單（`POST /api/orders`）與試算（`GET /api/shipping/quote`）呼叫同一個 `calculateShipping`。
+- 前台購物車與結帳頁只顯示試算回傳值；切換選項時以遞增序號丟棄過期回應。
+- `total_amount` 含運費，綠界刷卡與付款比對沿用 `total_amount`。
+- 偏遠地區與急件由使用者勾選，後端不依地址判斷。
 
 ---
 

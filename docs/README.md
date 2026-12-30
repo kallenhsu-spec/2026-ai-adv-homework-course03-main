@@ -1,6 +1,6 @@
 # 花漾生活 Flower Life — 花卉電商 Demo
 
-一個以 **Express + SQLite** 打造的花卉電商全端範例：RESTful API、伺服器端渲染的頁面殼（EJS）、前端以 Vue 3（CDN）呼叫 API。包含商品瀏覽、訪客 / 會員雙模式購物車、下單（transaction 扣庫存）、綠界 ECPay 信用卡付款，以及管理員後台（商品 CRUD、訂單檢視）。
+一個以 **Express + SQLite** 打造的花卉電商全端範例：RESTful API、伺服器端渲染的頁面殼（EJS）、前端以 Vue 3（CDN）呼叫 API。包含商品瀏覽、訪客 / 會員雙模式購物車、下單（transaction 扣庫存）、配送費用計算（宅配 / 超商取貨 / 偏遠 / 急件）、綠界 ECPay 信用卡付款，以及管理員後台（商品 CRUD、訂單檢視）。
 
 ---
 
@@ -82,6 +82,7 @@ rm -f database.sqlite database.sqlite-wal database.sqlite-shm
 ```
 server.js / app.js     進入點 / Express 組裝
 src/database.js        SQLite 初始化與種子資料
+src/utils/             純函式模組（shipping.js 運費規則）
 src/middleware/        auth、admin、session、errorHandler
 src/routes/            API 路由 + 頁面路由
 views/                 EJS（layouts / partials / pages）

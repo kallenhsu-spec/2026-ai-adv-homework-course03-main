@@ -10,6 +10,8 @@
 ## [Unreleased]
 
 ### Added
+- 2026-12-29：配送費用計算。新增 `src/utils/shipping.js`、`GET /api/shipping/quote`、`POST /api/orders` 的 `deliveryMethod` / `isRemote` / `isUrgent`，`orders` 增加 `shipping_fee` 等四欄（啟動時自動補欄）
+
 - 2026-11-30：綠界 ECPay AIO 信用卡付款（本地端）。新增 `POST /api/orders/:id/ecpay/checkout`、`POST /api/orders/:id/ecpay/verify`（主動呼叫 `QueryTradeInfo/V5` 確認結果，因本地無法接收 Server Notify）、`payments` 表、`src/services/ecpay.js`、`tests/ecpay.test.js`
 
 - 2026-12-09：新增 `POST /api/payments/ecpay/return`（綠界 ReturnURL 通知，不經 JWT，驗 CheckMacValue 與金額後更新付款與訂單，回純文字 `1|OK`）；付款結算抽成 `src/services/paymentSettlement.js`，與 `verify` 共用
@@ -22,14 +24,15 @@
 - 2026-11-30：模擬付款 `PATCH /api/orders/:id/pay` 與前端「付款成功/失敗」按鈕
 
 ### Changed
-- 付款失敗或中途放棄時訂單維持 `pending`，可重新付款（每次新 MerchantTradeNo）；送綠界金額為 `total_amount`（不含運費，與前端「應付總額」不同）
+- 2026-12-29：`total_amount` 改為含運費，綠界刷卡金額同步；前台運費由「150 / 滿 500 免運」改為「宅配 120 / 滿 1,500 免、超商 60」
+- 付款失敗或中途放棄時訂單維持 `pending`，可重新付款（每次新 MerchantTradeNo）；送綠界金額為 `total_amount`（當時不含運費；2026-12-29 起含運費）
 
 ### Docs
 - 2026-11-30：清除文件中殘留的模擬付款描述；`package.json` 宣告 `engines.node >= 18`；修正 `.gitignore` 的 `output.css` 路徑
 - 2026-11-30：建立 `CLAUDE.md` 與 `docs/` 文件集（README、ARCHITECTURE、DEVELOPMENT、FEATURES、TESTING、CHANGELOG）及 `docs/plans/`、`docs/plans/archive/` 目錄。內容依原始碼逐檔閱讀撰寫，並記錄以下已知議題（尚未修復，列於此供後續排程）：
   - 刪除仍在購物車中的商品會因 FK 約束回 500（應回 409 或連帶清除）
   - 訪客購物車登入後不合併
-  - 運費僅前端計算，`orders.total_amount` 不含運費
+  - 運費僅前端計算，`orders.total_amount` 不含運費（2026-12-29 已解決）
   - `PUT /api/admin/products/:id` 的 `name` 傳非字串會 500
   - 失敗付款不回補庫存且不可重試
   - `PATCH /api/orders/:id/pay` 由使用者自行決定付款結果（Demo 模擬）

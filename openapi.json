@@ -196,6 +196,30 @@
                         "total_amount": {
                           "type": "integer"
                         },
+                        "shipping_fee": {
+                          "type": "integer"
+                        },
+                        "delivery_method": {
+                          "type": "string",
+                          "enum": [
+                            "home",
+                            "cvs"
+                          ]
+                        },
+                        "is_remote": {
+                          "type": "integer",
+                          "enum": [
+                            0,
+                            1
+                          ]
+                        },
+                        "is_urgent": {
+                          "type": "integer",
+                          "enum": [
+                            0,
+                            1
+                          ]
+                        },
                         "status": {
                           "type": "string"
                         },
@@ -1176,7 +1200,27 @@
                     "format": "email"
                   },
                   "recipientAddress": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "收件地址；超商取貨時填取貨門市"
+                  },
+                  "deliveryMethod": {
+                    "type": "string",
+                    "enum": [
+                      "home",
+                      "cvs"
+                    ],
+                    "default": "home",
+                    "description": "home 宅配（120 元，小計滿 1500 免收）、cvs 超商取貨（固定 60 元）"
+                  },
+                  "isRemote": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "偏遠地區加收 200 元，僅限宅配"
+                  },
+                  "isUrgent": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "當日急件加收 250 元，僅限宅配"
                   }
                 }
               }
@@ -1201,7 +1245,32 @@
                           "type": "string"
                         },
                         "total_amount": {
+                          "type": "integer",
+                          "description": "商品小計 + 運費"
+                        },
+                        "shipping_fee": {
                           "type": "integer"
+                        },
+                        "delivery_method": {
+                          "type": "string",
+                          "enum": [
+                            "home",
+                            "cvs"
+                          ]
+                        },
+                        "is_remote": {
+                          "type": "integer",
+                          "enum": [
+                            0,
+                            1
+                          ]
+                        },
+                        "is_urgent": {
+                          "type": "integer",
+                          "enum": [
+                            0,
+                            1
+                          ]
                         },
                         "status": {
                           "type": "string"
@@ -1241,7 +1310,7 @@
             }
           },
           "400": {
-            "description": "購物車為空或庫存不足或收件資訊缺失"
+            "description": "購物車為空、庫存不足、收件資訊缺失或配送選項不正確"
           }
         }
       },
@@ -1355,6 +1424,30 @@
                         },
                         "total_amount": {
                           "type": "integer"
+                        },
+                        "shipping_fee": {
+                          "type": "integer"
+                        },
+                        "delivery_method": {
+                          "type": "string",
+                          "enum": [
+                            "home",
+                            "cvs"
+                          ]
+                        },
+                        "is_remote": {
+                          "type": "integer",
+                          "enum": [
+                            0,
+                            1
+                          ]
+                        },
+                        "is_urgent": {
+                          "type": "integer",
+                          "enum": [
+                            0,
+                            1
+                          ]
                         },
                         "status": {
                           "type": "string"
@@ -1757,6 +1850,104 @@
           },
           "404": {
             "description": "商品不存在"
+          }
+        }
+      }
+    },
+    "/api/shipping/quote": {
+      "get": {
+        "summary": "運費試算（公開、唯讀）",
+        "tags": [
+          "Shipping"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "subtotal",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "商品小計"
+          },
+          {
+            "in": "query",
+            "name": "deliveryMethod",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "home",
+                "cvs"
+              ],
+              "default": "home"
+            }
+          },
+          {
+            "in": "query",
+            "name": "isRemote",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "in": "query",
+            "name": "isUrgent",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "subtotal": {
+                          "type": "integer"
+                        },
+                        "baseFee": {
+                          "type": "integer"
+                        },
+                        "remoteSurcharge": {
+                          "type": "integer"
+                        },
+                        "urgentSurcharge": {
+                          "type": "integer"
+                        },
+                        "shippingFee": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "freeShippingThreshold": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "error": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "參數不正確"
           }
         }
       }

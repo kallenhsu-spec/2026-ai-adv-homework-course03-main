@@ -25,7 +25,7 @@ npx vitest run tests/cart.test.js   # 只跑單一檔案（注意：該檔若依
 test: {
   globals: true,
   fileParallelism: false,          // 檔案不平行（共用同一個 SQLite 檔）
-  sequence: { files: [ ...6 個檔案依序... ] },
+  sequence: { files: [ ...9 個檔案依序... ] },
   hookTimeout: 10000,              // beforeAll 等 hook 逾時 10 秒
 }
 ```
@@ -40,15 +40,17 @@ test: {
 
 | 順序 | 檔案 | 案例數 | 涵蓋範圍 | 前置資料來源 |
 |------|------|--------|---------|-------------|
+| 0a | `test/shipping.test.js` | 18 | 運費模組：宅配 / 超商、1,499 與 1,500、附加費組合、不合法輸入 | 無（純函式） |
+| 0b | `test/shippingQuote.test.js` | 13 | 試算端點回傳與參數驗證 | 無 |
 | 1 | `tests/auth.test.js` | 6 | 註冊成功、重複 Email 409、登入成功、密碼錯 401、profile 有 / 無 token | 內部自建；使用種子 admin 登入 |
 | 2 | `tests/products.test.js` | 4 | 列表、分頁 `page=1&limit=2`、詳情、不存在 404 | 種子商品 |
 | 3 | `tests/cart.test.js` | 6 | 訪客：加入 / 取得 / 修改 / 刪除；登入模式加入；不存在商品 404 | `beforeAll` 取 `products[0].id` |
-| 4 | `tests/orders.test.js` | 6 | 建單、空購物車 400、未登入 401、列表、詳情、不存在 404 | `beforeAll` 註冊使用者並加購物車 |
+| 4 | `tests/orders.test.js` | 13 | 建單、空購物車 400、未登入 401、列表、詳情、不存在 404；運費與總額、不合法配送選項（結束後還原所用商品庫存） | `beforeAll` 註冊使用者並加購物車 |
 | 4b | `tests/ecpay.test.js` | 15 | CheckMacValue 測試向量、checkout 表單簽章、verify（TradeStatus 1/0/10200095、金額不符、驗簽失敗、節流、冪等）、ReturnURL 通知（簽章、金額、RtnCode、冪等）；mock 全域 `fetch`，不連綠界 | 內部自建 |
 | 5 | `tests/adminProducts.test.js` | 6 | 列表、新增、更新、刪除（並確認公開 API 404）、一般使用者 403、無 token 401 | `beforeAll` 取 admin token |
 | 6 | `tests/adminOrders.test.js` | 4 | 列表、`status=pending` 篩選、詳情（含 `user`）、一般使用者 403 | `beforeAll`：註冊 → 加購物車 → 建單 |
 
-合計 **43** 個案例。各檔的 `beforeAll` 都**自行準備資料**（註冊新使用者、建單），所以**單檔執行是可行的**；但它們仍共用一份 DB 與庫存。
+合計 **85** 個案例。各檔的 `beforeAll` 都**自行準備資料**（註冊新使用者、建單），所以**單檔執行是可行的**；但它們仍共用一份 DB 與庫存。
 
 ### 3.1 執行順序與依賴關係
 
@@ -81,7 +83,7 @@ const { app, request, getAdminToken, registerUser } = require('./setup');
 
 ## 5. 撰寫新測試的步驟
 
-1. 在 `tests/` 建立 `<領域>.test.js`（命名對應路由檔）。
+1. 在 `tests/` 建立 `<領域>.test.js`（命名對應路由檔）。運費模組的測試例外，放在 `test/`（作業規格指定）。
 2. 檔頭引入輔助函式：`const { app, request, getAdminToken, registerUser } = require('./setup');`（**使用 `require`，不要 `import`**）。
 3. 用 `describe` / `it`（globals 已啟用）。需要共用狀態用 `let` 宣告在 `describe` 內，在 `beforeAll` 或前一個 `it` 設定。
 4. 為每個測試**自備資料**（`registerUser()`、透過 API 加購物車、建單），不要假設 DB 為空或特定使用者存在。

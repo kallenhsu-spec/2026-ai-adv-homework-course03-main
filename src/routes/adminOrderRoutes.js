@@ -155,6 +155,17 @@ router.get('/', (req, res) => {
  *                       type: string
  *                     total_amount:
  *                       type: integer
+ *                     shipping_fee:
+ *                       type: integer
+ *                     delivery_method:
+ *                       type: string
+ *                       enum: [home, cvs]
+ *                     is_remote:
+ *                       type: integer
+ *                       enum: [0, 1]
+ *                     is_urgent:
+ *                       type: integer
+ *                       enum: [0, 1]
  *                     status:
  *                       type: string
  *                     created_at:

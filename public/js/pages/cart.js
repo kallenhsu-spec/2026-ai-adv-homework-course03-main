@@ -1,4 +1,4 @@
-const { createApp, ref, computed, onMounted } = Vue;
+const { createApp, ref, computed, watch, onMounted } = Vue;
 
 createApp({
   setup() {
@@ -12,6 +12,25 @@ createApp({
         return sum + item.product.price * item.quantity;
       }, 0);
     });
+
+    const quote = ref(null);
+    let quoteSeq = 0;
+
+    const quoteFailed = ref(false);
+
+    async function loadQuote() {
+      const seq = ++quoteSeq;
+      quote.value = null;
+      quoteFailed.value = false;
+      try {
+        const res = await apiFetch('/api/shipping/quote?subtotal=' + total.value);
+        if (seq === quoteSeq) quote.value = res.data;
+      } catch (e) {
+        if (seq === quoteSeq) quoteFailed.value = true;
+      }
+    }
+
+    watch(total, loadQuote);
 
     async function loadCart() {
       loading.value = true;
@@ -68,7 +87,7 @@ createApp({
     });
 
     return {
-      items, loading, total, confirmVisible,
+      items, loading, total, quote, quoteFailed, loadQuote, confirmVisible,
       updateQuantity, confirmDelete, handleDelete, goCheckout
     };
   }

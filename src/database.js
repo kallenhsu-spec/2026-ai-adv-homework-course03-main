@@ -81,9 +81,25 @@ function initializeDatabase() {
     );
   `);
 
+  addShippingColumns();
+
   // Seed data
   seedAdminUser();
   seedProducts();
+}
+
+// Existing database files predate shipping; add the columns in place so no data is lost.
+function addShippingColumns() {
+  const existing = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
+  const columns = {
+    shipping_fee: 'INTEGER NOT NULL DEFAULT 0',
+    delivery_method: "TEXT NOT NULL DEFAULT 'home'",
+    is_remote: 'INTEGER NOT NULL DEFAULT 0',
+    is_urgent: 'INTEGER NOT NULL DEFAULT 0',
+  };
+  for (const [name, definition] of Object.entries(columns)) {
+    if (!existing.includes(name)) db.exec(`ALTER TABLE orders ADD COLUMN ${name} ${definition}`);
+  }
 }
 
 function seedAdminUser() {
@@ -156,7 +172,7 @@ function seedProducts() {
     },
     {
       name: '季節鮮花訂閱（月配）',
-      description: '每月由駐店花藝師依當季花材精心搭配一束鮮花，直送到府。春天有鬱金香與牡丹，夏天有繡球與向日葵，秋冬則有菊花與聖誕紅等應景花材。每次收花都是驚喜，讓家中四季皆有鮮花相伴。訂閱期間享免運優惠，每月中旬配送，亦可指定暫停月份。',
+      description: '每月由駐店花藝師依當季花材精心搭配一束鮮花，直送到府。春天有鬱金香與牡丹，夏天有繡球與向日葵，秋冬則有菊花與聖誕紅等應景花材。每次收花都是驚喜，讓家中四季皆有鮮花相伴。每月中旬配送，亦可指定暫停月份。',
       price: 890,
       stock: 100,
       image_url: 'https://images.unsplash.com/photo-1610190427750-03e9095f18e3?w=400'
