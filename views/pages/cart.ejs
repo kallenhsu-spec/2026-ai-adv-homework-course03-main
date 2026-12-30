@@ -22,8 +22,8 @@
         <%- include('../partials/icon', { name: 'circle-check', cls: 'h-[18px] w-[18px] md:h-5 md:w-5' }) %>
         宅配已達免基本運費門檻！
       </p>
-      <div class="h-1.5 w-full overflow-hidden rounded-full bg-fl-line" role="progressbar" aria-valuemin="0" aria-valuemax="1500" :aria-valuenow="Math.min(total, 1500)">
-        <div class="h-full rounded-full bg-fl-leaf transition-all duration-500" :style="{ width: Math.min(100, total / 15) + '%' }"></div>
+      <div class="h-1.5 w-full overflow-hidden rounded-full bg-fl-line" role="progressbar" aria-valuemin="0" :aria-valuemax="quote ? quote.freeShippingThreshold : null" :aria-valuenow="quote ? Math.min(total, quote.freeShippingThreshold) : null">
+        <div class="h-full rounded-full bg-fl-leaf transition-all duration-500" :style="{ width: (quote ? Math.min(100, total / quote.freeShippingThreshold * 100) : 0) + '%' }"></div>
       </div>
     </div>
 
