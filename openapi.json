@@ -1898,6 +1898,14 @@
               "type": "boolean",
               "default": false
             }
+          },
+          {
+            "in": "query",
+            "name": "address",
+            "schema": {
+              "type": "string"
+            },
+            "description": "宅配地址；離島地址會自動加收偏遠費"
           }
         ],
         "responses": {
@@ -1922,6 +1930,9 @@
                         },
                         "urgentSurcharge": {
                           "type": "integer"
+                        },
+                        "isRemote": {
+                          "type": "boolean"
                         },
                         "shippingFee": {
                           "type": "integer"

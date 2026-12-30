@@ -9,30 +9,33 @@ npx vitest run tests/cart.test.js   # 只跑單一檔案（注意：該檔若依
 
 ---
 
+## 0. 指令
+
+| 指令 | 範圍 | 資料庫 |
+|------|------|--------|
+| `npm run test:unit` | 運費純函式 | 不用 |
+| `npm run test:integration` | `tests/integration/`：會員 → 商品 → 購物車 → 訂單、庫存、回滾 | 記憶體 |
+| `npm test` | 全部 Vitest | 記憶體 |
+| `npm run test:e2e` | Playwright：網路 ATM（台灣土地銀行）付款到 `paid` | **開發 DB**（透過已啟動的 :3001） |
+| `npm run postman` | 重新產生 `openapi.json` 與 `postman/collection.json` | 不用 |
+
+`test:e2e` **不會啟動 server**，請先 `npm start`。需要本機 Google Chrome 與對外網路。每跑一次會清空 admin 購物車、建立一張已付款訂單並扣庫存。截圖在 `e2e-screenshots/webatm/`；失敗時 trace 在 `test-results/`。
+
+---
+
 ## 1. 重要前提（先讀這個）
 
-1. **測試使用真實的 `database.sqlite`**（專案根目錄），沒有獨立測試 DB、沒有每次測試前清庫。測試產生的使用者 / 訂單 / 購物車資料會**永久留在 DB**，並與開發資料混在一起。
-2. 建立訂單會**扣庫存**且不會復原。反覆執行測試會讓 `products[0]` 的庫存持續下降；若降到 0，後續的「加入購物車」會回 400 `STOCK_INSUFFICIENT` 使測試失敗。**遇到莫名的庫存錯誤 → 刪除 `database.sqlite*` 三個檔重建。**
-3. `JWT_SECRET` 來自 `.env`（`app.js` 的 `dotenv`）。測試直接 `require('../app')`，**不經過 `server.js`**，所以不會檢查 `JWT_SECRET`、也不會 listen；缺少 `.env` 時註冊 / 登入會 500。
-4. Vitest 自動設定 `NODE_ENV=test` → **種子 admin** 使用 bcrypt 1 round；但**註冊 API 一律 10 rounds**，所以每次 `registerUser()` 約花數十~一百多毫秒，這是正常的。
-5. 測試依賴種子管理員：`admin@hexschool.com` / `12345678`（若 `.env` 改了 `ADMIN_EMAIL` / `ADMIN_PASSWORD`，**測試內寫死的帳密會失敗**）。
+1. `vitest.config.js` 設定 `DB_PATH=:memory:`，**Vitest 不會動到 `database.sqlite`**。每個測試檔在獨立程序執行，各自拿到一份全新、已種子的資料庫。
+2. `JWT_SECRET` 來自 `.env`。測試直接 `require('../app')`，不經過 `server.js`；缺少 `.env` 時註冊 / 登入會 500。
+3. 測試依賴種子管理員 `admin@hexschool.com` / `12345678`（`.env` 改過帳密會失敗）。
 
 ---
 
 ## 2. 設定（`vitest.config.js`）
 
-```js
-test: {
-  globals: true,
-  fileParallelism: false,          // 檔案不平行（共用同一個 SQLite 檔）
-  sequence: { files: [ ...9 個檔案依序... ] },
-  hookTimeout: 10000,              // beforeAll 等 hook 逾時 10 秒
-}
-```
-
-- **`fileParallelism: false`**：因為所有測試共用單一 DB 檔，必須逐檔執行。
-- **`sequence.files`** 明確列出執行順序。**新增測試檔後必須加入此陣列**，否則不保證順序（且需確認不依賴他檔資料）。
-- 設定檔本身是 ESM（`import`），測試檔是 CommonJS（`require`）。
+- `env.DB_PATH=':memory:'`：見上。
+- `include: ['tests/**/*.test.js']`：避免 Vitest 撿到 `e2e/` 的 Playwright 檔。
+- `fileParallelism: false`：逐檔執行。檔案間沒有共用資料，**不需要登記執行順序**。
 
 ---
 
@@ -41,6 +44,8 @@ test: {
 | 順序 | 檔案 | 案例數 | 涵蓋範圍 | 前置資料來源 |
 |------|------|--------|---------|-------------|
 | 0a | `tests/shipping.test.js` | 18 | 運費模組：宅配 / 超商、1,499 與 1,500、附加費組合、不合法輸入 | 無（純函式） |
+| — | `tests/improvements.test.js` | 30 | 購物車併入、逾時回補、刪除購物車中商品、離島判斷、文案金額 | 自建 |
+| — | `tests/integration/order-flow.test.js` | 13 | 登入、取商品、加購物車、建單；訂單 / 品項 / 運費 / 總額 / 庫存 / 購物車；失敗與交易回滾 | 每案例自建、結束後刪除 |
 | 0b | `tests/shippingQuote.test.js` | 13 | 試算端點回傳與參數驗證 | 無 |
 | 1 | `tests/auth.test.js` | 6 | 註冊成功、重複 Email 409、登入成功、密碼錯 401、profile 有 / 無 token | 內部自建；使用種子 admin 登入 |
 | 2 | `tests/products.test.js` | 4 | 列表、分頁 `page=1&limit=2`、詳情、不存在 404 | 種子商品 |
@@ -50,7 +55,7 @@ test: {
 | 5 | `tests/adminProducts.test.js` | 6 | 列表、新增、更新、刪除（並確認公開 API 404）、一般使用者 403、無 token 401 | `beforeAll` 取 admin token |
 | 6 | `tests/adminOrders.test.js` | 4 | 列表、`status=pending` 篩選、詳情（含 `user`）、一般使用者 403 | `beforeAll`：註冊 → 加購物車 → 建單 |
 
-合計 **85** 個案例。各檔的 `beforeAll` 都**自行準備資料**（註冊新使用者、建單），所以**單檔執行是可行的**；但它們仍共用一份 DB 與庫存。
+合計 **128** 個案例。各檔的 `beforeAll` 都**自行準備資料**（註冊新使用者、建單），所以**單檔執行是可行的**；每個檔案各有自己的記憶體 DB。
 
 ### 3.1 執行順序與依賴關係
 
@@ -87,9 +92,8 @@ const { app, request, getAdminToken, registerUser } = require('./setup');
 2. 檔頭引入輔助函式：`const { app, request, getAdminToken, registerUser } = require('./setup');`（**使用 `require`，不要 `import`**）。
 3. 用 `describe` / `it`（globals 已啟用）。需要共用狀態用 `let` 宣告在 `describe` 內，在 `beforeAll` 或前一個 `it` 設定。
 4. 為每個測試**自備資料**（`registerUser()`、透過 API 加購物車、建單），不要假設 DB 為空或特定使用者存在。
-5. 把檔名加到 `vitest.config.js` 的 `sequence.files`。
-6. 本地連跑兩次 `npm test`，確認可重複執行（不因殘留資料失敗）。
-7. 更新本文件的「測試檔案表」與 FEATURES.md 的測試狀態。
+5. 本地連跑兩次 `npm test`，確認可重複執行。
+6. 更新本文件的「測試檔案表」與 FEATURES.md 的測試狀態。
 
 ### 範例：新增「綠界付款查詢」測試
 
@@ -176,13 +180,9 @@ bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh   # 或在 Claude Code 說
 | 症狀 | 原因 | 處理 |
 |------|------|------|
 | `TypeError: Cannot read properties of null (reading 'token')` | 註冊 / 登入回 500：`.env` 缺 `JWT_SECRET` | 建立 `.env`（複製 `.env.example`） |
-| 加入購物車 / 建單回 400 `STOCK_INSUFFICIENT` | 反覆測試耗盡 `products[0]` 庫存 | 刪除 `database.sqlite`、`-wal`、`-shm` 重建 |
 | 登入 admin 失敗 | `.env` 改過管理員帳密，或舊 DB 內 admin 密碼與現在不同 | 對齊 `.env` 與測試寫死帳密，或重建 DB |
 | 綠界付完款仍顯示待付款，toast「查詢綠界付款結果失敗」（502 `PAYMENT_QUERY_FAILED`） | 伺服器由 Claude Code 在 **sandbox 內**啟動，對外 HTTPS（QueryTradeInfo）被擋 | 在自己的終端機執行 `npm start`；回訂單頁按「查詢付款結果」即可補成 `paid` |
-| `SQLITE_BUSY` / 資料鎖定 | 另一個程序（如 `npm run dev:server`）同時開著同一個 DB | 測試前關閉開發伺服器 |
-| 測試順序錯亂、案例互相影響 | 新檔未登記於 `sequence.files`，或開啟了平行 | 登記檔名；勿改 `fileParallelism` |
 | 測試很慢 | 每次 `registerUser` 以 bcrypt 10 rounds 雜湊 | 屬正常；減少不必要的註冊，`hookTimeout` 已設 10 秒 |
 | `orders.test` 「空購物車」意外通過 / 失敗 | 它依賴前一案例已建單清空購物車 | 保持案例順序 |
-| 測試資料污染開發環境（出現大量 `test-...@example.com`） | 共用同一 DB | 開發前重建 DB，或日後改用獨立測試 DB（需改 `database.js` 支援路徑環境變數） |
 | `products[0]` 不是預期商品 | 種子商品同秒建立，`ORDER BY created_at DESC` 同值時順序不保證；後台新增的商品會變成最新 | 測試不要假設特定商品，只使用其 `id` |
 | 在測試中遇到 `apiFetch` / `Auth` 找不到 | 它們是瀏覽器全域，非 Node 模組 | 前端腳本不在目前測試範圍 |

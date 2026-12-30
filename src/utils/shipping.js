@@ -4,6 +4,15 @@ const FREE_SHIPPING_THRESHOLD = 1500;
 const REMOTE_SURCHARGE = 200;
 const URGENT_SURCHARGE = 250;
 
+// Outlying islands, by 3-digit postal code or district name. Extend here if carriers add areas.
+const REMOTE_POSTCODES = /^\s*(209|21[0-2]|817|819|88[0-5]|89[0-46]|929|951|952)/;
+// Optional postal code and country / province prefix, then the county. "金門街" alone is a street, not Kinmen.
+const REMOTE_NAMES = /^\s*(\d{3,6}\s*)?(中華民國)?((台|臺)灣省?|福建省)?\s*((澎湖|金門|連江)縣|(台|臺)東縣(綠島|蘭嶼)|屏東縣琉球)/;
+
+function isRemoteAddress(address) {
+  return typeof address === 'string' && (REMOTE_POSTCODES.test(address) || REMOTE_NAMES.test(address));
+}
+
 class ShippingError extends Error {}
 
 function calculateShipping({ subtotal, deliveryMethod = 'home', isRemote = false, isUrgent = false }) {
@@ -34,4 +43,12 @@ function calculateShipping({ subtotal, deliveryMethod = 'home', isRemote = false
   };
 }
 
-module.exports = { calculateShipping, ShippingError, FREE_SHIPPING_THRESHOLD };
+module.exports = {
+  calculateShipping,
+  isRemoteAddress,
+  ShippingError,
+  BASE_FEES,
+  FREE_SHIPPING_THRESHOLD,
+  REMOTE_SURCHARGE,
+  URGENT_SURCHARGE,
+};

@@ -54,7 +54,7 @@
 
         <div class="flex flex-col gap-3.5 border-t border-fl-line pt-5 md:gap-4 md:pt-6">
           <h3 class="font-display text-lg font-bold md:text-xl">購買須知</h3>
-          <% [['leaf','花材依據季節供應，實際花束可能略有差異'],['truck','可加購當日急件宅配（加收 NT$ 250）'],['badge-check','宅配滿 NT$ 1,500 免基本運費']].forEach(function (n) { %>
+          <% [['leaf','花材依據季節供應，實際花束可能略有差異'],['truck','可加購當日急件宅配（加收 NT$ ' + shipping.URGENT_SURCHARGE + '）'],['badge-check','宅配滿 NT$ ' + shipping.FREE_SHIPPING_THRESHOLD.toLocaleString('en-US') + ' 免基本運費']].forEach(function (n) { %>
           <p class="flex items-center gap-3 text-sm text-fl-muted md:text-[15px]">
             <%- include('../partials/icon', { name: n[0], cls: 'h-[18px] w-[18px] text-fl-leaf md:h-5 md:w-5' }) %>
             <%= n[1] %>

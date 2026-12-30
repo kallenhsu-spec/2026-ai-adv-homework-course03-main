@@ -41,7 +41,8 @@ createApp({
         subtotal: cartTotal.value,
         deliveryMethod: form.value.deliveryMethod,
         isRemote: form.value.deliveryMethod === 'home' && form.value.isRemote,
-        isUrgent: form.value.deliveryMethod === 'home' && form.value.isUrgent
+        isUrgent: form.value.deliveryMethod === 'home' && form.value.isUrgent,
+        address: form.value.deliveryMethod === 'home' ? form.value.recipientAddress : ''
       }).toString();
     });
 

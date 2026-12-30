@@ -4,19 +4,9 @@ export default defineConfig({
   test: {
     globals: true,
     fileParallelism: false,
-    sequence: {
-      files: [
-        'tests/shipping.test.js',
-        'tests/shippingQuote.test.js',
-        'tests/auth.test.js',
-        'tests/products.test.js',
-        'tests/cart.test.js',
-        'tests/orders.test.js',
-        'tests/ecpay.test.js',
-        'tests/adminProducts.test.js',
-        'tests/adminOrders.test.js',
-      ],
-    },
+    // Each test file runs in its own process, so every file gets a fresh, seeded in-memory database.
+    env: { DB_PATH: ':memory:' },
+    include: ['tests/**/*.test.js'],
     hookTimeout: 10000,
   },
 });

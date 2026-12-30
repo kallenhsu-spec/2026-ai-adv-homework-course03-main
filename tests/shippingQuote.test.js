@@ -9,7 +9,7 @@ describe('GET /api/shipping/quote', () => {
     expect(res.body.error).toBeNull();
     expect(res.body.data).toEqual({
       subtotal: 500, baseFee: 120, remoteSurcharge: 0, urgentSurcharge: 0,
-      shippingFee: 120, total: 620, freeShippingThreshold: 1500,
+      shippingFee: 120, total: 620, freeShippingThreshold: 1500, isRemote: false,
     });
   });
 

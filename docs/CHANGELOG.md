@@ -9,7 +9,13 @@
 
 ## [Unreleased]
 
+### Fixed
+- 2026-12-30：登入後 `redirect` 只接受站內網址；刪除購物車中的商品不再回 500
+
 ### Added
+- 2026-12-30：訪客購物車併入會員；逾時未付款訂單取消並回補庫存；離島地址自動加收偏遠費；頁面運費文案改由模組帶入
+- 2026-12-30：`test:unit` / `test:integration` / `test:e2e`（網路 ATM）/ `postman` 指令；Vitest 改用記憶體資料庫（`DB_PATH`）
+- 2026-12-30：綠界付款方式由僅信用卡改為全部（`ChoosePayment=ALL`）
 - 2026-12-29：配送費用計算。新增 `src/utils/shipping.js`、`GET /api/shipping/quote`、`POST /api/orders` 的 `deliveryMethod` / `isRemote` / `isUrgent`，`orders` 增加 `shipping_fee` 等四欄（啟動時自動補欄）
 
 - 2026-11-30：綠界 ECPay AIO 信用卡付款（本地端）。新增 `POST /api/orders/:id/ecpay/checkout`、`POST /api/orders/:id/ecpay/verify`（主動呼叫 `QueryTradeInfo/V5` 確認結果，因本地無法接收 Server Notify）、`payments` 表、`src/services/ecpay.js`、`tests/ecpay.test.js`

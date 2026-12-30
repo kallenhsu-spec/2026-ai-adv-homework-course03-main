@@ -1,4 +1,4 @@
-// ECPay AIO (credit card) helpers.
+// ECPay AIO helpers.
 // Source: ECPay official docs 2862 (AioCheckOut/V5), 2890 (QueryTradeInfo/V5), 2902 (CheckMacValue)
 // and skill guides/13-checkmacvalue.md (Node.js implementation).
 // Payment results are confirmed two ways: actively calling QueryTradeInfo (orderRoutes verify
@@ -106,7 +106,9 @@ function buildAioForm(order, items, merchantTradeNo) {
     ReturnURL: `${cfg.baseUrl}/api/payments/ecpay/return`,
     // Only a "back to shop" link; it carries no payment result.
     ClientBackURL: `${cfg.baseUrl}/orders/${order.id}?payment=check`,
-    ChoosePayment: 'Credit',
+    // Every method is open for staging tests only. Before going live, restrict it (IgnorePayment):
+    // the offline methods (ATM / CVS / BARCODE) have no code-issuing callback handling here.
+    ChoosePayment: 'ALL',
     EncryptType: '1'
   };
   fields.CheckMacValue = generateCheckMacValue(fields, cfg.hashKey, cfg.hashIv);

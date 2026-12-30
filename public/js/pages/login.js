@@ -1,5 +1,16 @@
 const { createApp, ref } = Vue;
 
+// Only follow ?redirect= back into this site; anything else (other hosts, javascript:) goes home.
+function redirectTarget() {
+  const raw = new URLSearchParams(window.location.search).get('redirect') || '/';
+  try {
+    const url = new URL(raw, window.location.origin);
+    return url.origin === window.location.origin ? url.href : '/';
+  } catch (e) {
+    return '/';
+  }
+}
+
 createApp({
   setup() {
     const activeTab = ref('login');
@@ -37,8 +48,7 @@ createApp({
         });
         Auth.login(res.data.token, res.data.user);
         Notification.show('登入成功', 'success');
-        const params = new URLSearchParams(window.location.search);
-        window.location.href = params.get('redirect') || '/';
+        window.location.href = redirectTarget();
       } catch (err) {
         Notification.show(err?.data?.message || '登入失敗', 'error');
       } finally {
@@ -56,8 +66,7 @@ createApp({
         });
         Auth.login(res.data.token, res.data.user);
         Notification.show('註冊成功', 'success');
-        const params = new URLSearchParams(window.location.search);
-        window.location.href = params.get('redirect') || '/';
+        window.location.href = redirectTarget();
       } catch (err) {
         Notification.show(err?.data?.message || '註冊失敗', 'error');
       } finally {

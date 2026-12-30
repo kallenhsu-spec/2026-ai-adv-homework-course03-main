@@ -360,7 +360,11 @@ router.delete('/:id', (req, res) => {
     });
   }
 
-  db.prepare('DELETE FROM products WHERE id = ?').run(id);
+  // cart_items has a foreign key to products, so clear those rows first.
+  db.transaction(() => {
+    db.prepare('DELETE FROM cart_items WHERE product_id = ?').run(id);
+    db.prepare('DELETE FROM products WHERE id = ?').run(id);
+  })();
 
   res.json({
     data: null,

@@ -69,13 +69,15 @@
 | `ADMIN_EMAIL` | 種子管理員 Email | 選填 | `admin@hexschool.com` | `database.js` |
 | `ADMIN_PASSWORD` | 種子管理員密碼 | 選填 | `12345678` | `database.js` |
 | `NODE_ENV` | 為 `test` 時種子 admin 的 bcrypt rounds = 1（加速）；Vitest 會自動設為 `test` | 選填 | 未設定 | `database.js` |
+| `DB_PATH` | SQLite 路徑；測試設為 `:memory:` | 選填 | 專案根目錄 `database.sqlite` | `database.js` |
+| `ORDER_EXPIRY_MINUTES` | 未付款訂單保留分鐘數 | 選填 | `1440` | `src/services/orderExpiry.js` |
 | `BASE_URL` | 服務對外網址，用於綠界 `ClientBackURL` / `ReturnURL` | 選填 | `http://localhost:3001` | `src/services/ecpay.js` |
 | `ECPAY_MERCHANT_ID` / `ECPAY_HASH_KEY` / `ECPAY_HASH_IV` / `ECPAY_ENV` | 綠界 AIO 付款（`src/services/ecpay.js`）；`BASE_URL` 組 `ClientBackURL` | 付款功能必要 | `.env.example` 為 staging 測試值 | — |
 
 注意：
 - `.env` 被 `.gitignore` 忽略（`.env.*` 也被忽略，但 `!.env.example` 例外）。**不要把正式金鑰寫進 `.env.example`**。
 - 種子管理員**只在該 email 不存在時建立**；之後修改 `ADMIN_PASSWORD` 不會更新既有帳號。要重設請刪除 DB 或手動更新。
-- 資料庫路徑固定為專案根目錄 `database.sqlite`，無環境變數可改。
+- 資料庫路徑預設為專案根目錄 `database.sqlite`，可用 `DB_PATH` 覆寫。
 
 ---
 
@@ -128,7 +130,7 @@
    ```
 2. 在 `app.js` 的「API Routes」區塊加 `app.use('/api/<name>', require('./src/routes/<name>Routes'));`，須在 404 handler 之前、且前綴不與既有路由互相包含。
 3. `swagger-config.js` 的 `apis: ['./src/routes/*.js']` 會自動納入新檔，不需修改。
-4. 新增 `tests/<name>.test.js`，並**把檔名加入 `vitest.config.js` 的 `sequence.files`**（見 TESTING.md）。
+4. 新增 `tests/<name>.test.js`（見 TESTING.md）。
 
 ---
 

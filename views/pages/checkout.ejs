@@ -44,22 +44,22 @@
         <legend class="mb-2 text-[15px] font-medium">配送方式</legend>
         <label class="flex items-center gap-2 text-[15px]">
           <input type="radio" name="delivery-method" value="home" v-model="form.deliveryMethod" />
-          宅配（基本運費 NT$ 120，滿 NT$ 1,500 免收）
+          宅配（基本運費 NT$ <%= shipping.BASE_FEES.home %>，滿 NT$ <%= shipping.FREE_SHIPPING_THRESHOLD.toLocaleString('en-US') %> 免收）
         </label>
         <label class="flex items-center gap-2 text-[15px]">
           <input type="radio" name="delivery-method" value="cvs" v-model="form.deliveryMethod" />
-          超商取貨（NT$ 60）
+          超商取貨（NT$ <%= shipping.BASE_FEES.cvs %>）
         </label>
       </fieldset>
 
       <div v-if="form.deliveryMethod === 'home'" class="flex flex-col gap-2">
         <label class="flex items-center gap-2 text-[15px]">
           <input id="is-remote" type="checkbox" v-model="form.isRemote" />
-          偏遠地區（加收 NT$ 200）
+          偏遠地區（加收 NT$ <%= shipping.REMOTE_SURCHARGE %>；離島地址自動計入）
         </label>
         <label class="flex items-center gap-2 text-[15px]">
           <input id="is-urgent" type="checkbox" v-model="form.isUrgent" />
-          當日急件（加收 NT$ 250）
+          當日急件（加收 NT$ <%= shipping.URGENT_SURCHARGE %>）
         </label>
       </div>
 
@@ -106,7 +106,7 @@
       <button @click="submitOrder" :disabled="submitting || !quote" class="btn-primary w-full !py-[18px]">
         {{ submitting ? '處理中...' : '確認送出訂單' }}
       </button>
-      <p class="text-[13px] leading-relaxed text-fl-muted md:text-sm">訂單成立後，可在訂單頁以綠界信用卡付款。</p>
+      <p class="text-[13px] leading-relaxed text-fl-muted md:text-sm">訂單成立後，可在訂單頁以綠界付款。</p>
     </aside>
   </div>
 </div>

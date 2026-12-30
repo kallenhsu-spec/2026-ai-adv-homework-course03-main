@@ -74,7 +74,7 @@
       <!-- Payment panel -->
       <aside v-if="order.status === 'pending'" class="flex w-full flex-col gap-3.5 rounded bg-white p-6 md:gap-4 md:p-8 lg:w-[400px] lg:shrink-0">
         <h2 class="font-display text-xl font-bold md:text-[22px]">尚未付款</h2>
-        <p class="text-sm leading-[1.7] text-fl-muted md:text-[15px]">以綠界信用卡完成付款後，訂單會更新為已付款。</p>
+        <p class="text-sm leading-[1.7] text-fl-muted md:text-[15px]">以綠界完成付款後，訂單會更新為已付款。</p>
         <button @click="goPay" :disabled="paying" class="btn-primary w-full !py-[18px]">
           {{ paying ? '前往綠界中...' : '前往綠界付款' }}
         </button>

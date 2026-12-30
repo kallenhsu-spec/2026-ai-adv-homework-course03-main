@@ -16,10 +16,11 @@
 | 商品 | 公開列表（分頁）/ 詳情 | ✅ |
 | 商品 | 搜尋、分類、排序、多圖 | ⛔ |
 | 購物車 | 訪客（Session）+ 登入雙模式 CRUD | ✅ |
-| 購物車 | 訪客購物車登入後合併 | ⛔ |
+| 購物車 | 訪客購物車登入 / 註冊後併入會員（同商品相加，上限為庫存） | ✅ |
+| 訂單 | 逾時未付款自動取消並回補庫存 | ✅ |
 | 訂單 | 由購物車建立訂單（transaction 扣庫存） | ✅ |
 | 訂單 | 使用者訂單列表 / 詳情 | ✅ |
-| 付款 | ECPay 綠界 AIO 信用卡（主動查詢驗證） | 🟡（本地端；無 Server Notify；金額含運費） |
+| 付款 | ECPay 綠界 AIO（信用卡、網路 ATM 等；主動查詢驗證） | 🟡（本地端；無 Server Notify；金額含運費） |
 | 運費 | 宅配 / 超商取貨 / 偏遠 / 急件，計入訂單總額 | ✅ |
 | 後台 | 商品列表 / 新增 / 編輯 / 刪除 | ✅ |
 | 後台 | 訂單列表（狀態篩選）/ 詳情 | ✅ |
@@ -144,7 +145,7 @@
 
 ### 3.5 已知限制
 
-- 訪客 → 登入**不合併**購物車（ARCHITECTURE.md §7.1）。
+- 登入 / 註冊請求帶 `X-Session-Id` 時，訪客購物車併入會員（`src/services/cartMerge.js`）。
 - 沒有「清空購物車」端點（只有下單時伺服器自動清空該使用者購物車）。
 - 訪客購物車資料永不過期，也無清理排程。
 
@@ -202,7 +203,8 @@
 
 **`POST /api/payments/ecpay/return`**（綠界 ReturnURL，不經 JWT）：驗 CheckMacValue（錯誤 → 400 `0|CheckMacValue Error`）→ 以 `MerchantTradeNo` 找 payment（找不到 → 400）→ `RtnCode=1` 且金額相符 → 訂單 `paid`，回純文字 `1|OK`；金額不符 → 400；`RtnCode≠1` → 該 attempt `failed`、訂單維持 `pending`。已 `paid` 重複通知冪等回 `1|OK`。
 
-**狀態機**：`pending → paid`。失敗付款不使訂單 `failed`（`failed` 狀態目前不會被寫入）；庫存在建單時已扣，不回補。
+**狀態機**：`pending → paid`，或逾時 `pending → failed`。單次付款失敗不改訂單狀態。庫存在建單時扣除；超過 `ORDER_EXPIRY_MINUTES`（預設 1440）仍未付款時，`src/services/orderExpiry.js` 先向綠界查詢，確認未付款才標記 `failed` 並回補；查詢失敗則保留。server 啟動時與每 5 分鐘執行。
+最近一次付款嘗試未滿期限者不處理。釋放後才完成的付款仍會結算為 `paid` 並重新扣庫存（庫存不足時記 log，需人工處理）。目前開放全部付款方式僅供 staging 測試。
 **前端**：訂單頁「前往綠界付款」「查詢付款結果」；從綠界 `ClientBackURL` 回站（`?payment=check`）時自動查詢一次。
 **測試**：測試信用卡 `4311-9522-2222-2222`、3D 驗證碼 `1234`；商店後台「模擬付款」不會讓 `TradeStatus` 變 1。
 
@@ -210,7 +212,7 @@
 
 ### 4.5 `GET /api/shipping/quote` — 運費試算 ✅（公開）
 
-查詢參數：`subtotal`（必填，非負整數）、`deliveryMethod`、`isRemote`、`isUrgent`（`true` / `false`）。回傳 `{ subtotal, baseFee, remoteSurcharge, urgentSurcharge, shippingFee, total, freeShippingThreshold }`；參數不合法 → 400 `VALIDATION_ERROR`。
+查詢參數：`subtotal`（必填，非負整數）、`deliveryMethod`、`isRemote`、`isUrgent`（`true` / `false`）、`address`。宅配地址屬離島（澎湖、金門、連江、綠島、蘭嶼、琉球、南海諸島郵遞區號）時，試算與建單都會自動加收偏遠費。回傳 `{ subtotal, baseFee, remoteSurcharge, urgentSurcharge, shippingFee, total, freeShippingThreshold }`；參數不合法 → 400 `VALIDATION_ERROR`。
 
 ---
 
@@ -246,10 +248,9 @@
 
 1. 不存在 → 404。
 2. 若該商品存在於**任何 `pending` 訂單**的 `order_items` → **409 `CONFLICT`**「此商品存在未完成的訂單，無法刪除」。
-3. `DELETE FROM products WHERE id = ?`。成功回 200「商品刪除成功」。
+3. 同一 transaction 內先刪除相關 `cart_items`，再 `DELETE FROM products`。成功回 200「商品刪除成功」。
 
 - 已 `paid` / `failed` 訂單的歷史不受影響（`order_items.product_id` 無 FK，且有名稱 / 價格快照）。
-- ⚠️ **若該商品還在任何使用者 / 訪客的購物車中**，`cart_items.product_id` 的 FK（`foreign_keys=ON`）會讓 DELETE 失敗 → **500**「伺服器內部錯誤」。程式未預先處理；若要修正，需先刪除相關 `cart_items` 或回 409。
 
 ---
 
@@ -294,9 +295,6 @@
 ## 8. 未實作 / 後續可擴充（Roadmap 候選）
 
 - ECPay 金流與付款回呼（含驗簽、冪等處理）
-- 訪客購物車登入後合併
-- 商品刪除時處理購物車 FK（回 409 或連帶清除）
-- 失敗訂單回補庫存 / 允許重新付款
 - 後台訂單狀態管理、出貨流程
 - 密碼重設、Email 驗證、rate limiting
 - Swagger UI 掛載

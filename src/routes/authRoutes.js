@@ -1,3 +1,4 @@
+const { mergeGuestCart } = require('../services/cartMerge');
 const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
@@ -106,6 +107,7 @@ router.post('/register', (req, res) => {
   db.prepare(
     'INSERT INTO users (id, email, password_hash, name, role) VALUES (?, ?, ?, ?, ?)'
   ).run(id, email, passwordHash, name, 'user');
+  mergeGuestCart(req.sessionId, id);
 
   const user = db.prepare('SELECT id, email, name, role, created_at FROM users WHERE id = ?').get(id);
 
@@ -206,6 +208,8 @@ router.post('/login', (req, res) => {
       message: 'Email 或密碼錯誤'
     });
   }
+
+  mergeGuestCart(req.sessionId, user.id);
 
   const token = jwt.sign(
     { userId: user.id, email: user.email, role: user.role },

@@ -10,15 +10,15 @@ PORT="${PORT:-3001}"
 export TARGET_URL="http://localhost:${PORT}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 export OUT_DIR="$PROJECT/e2e-screenshots/$STAMP"
-DEPS="${E2E_DEPS_DIR:-${TMPDIR:-/tmp}/ecpay-e2e-deps}"
+# Playwright comes from the project devDependencies (npm install); the browser is your installed Google Chrome.
+DEPS="${E2E_DEPS_DIR:-$PROJECT}"
 
 cd "$PROJECT"
 
-# 1. Playwright (npm package only; the browser is your installed Google Chrome)
+# 1. Playwright
 if [ ! -d "$DEPS/node_modules/playwright" ]; then
-  echo "Installing Playwright into $DEPS (first run only)..."
-  mkdir -p "$DEPS"
-  (cd "$DEPS" && npm init -y >/dev/null && npm install playwright --silent)
+  echo "Playwright is missing: run npm install first." >&2
+  exit 4
 fi
 
 # 2. Local server: reuse one that is already listening, otherwise start our own

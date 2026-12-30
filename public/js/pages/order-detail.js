@@ -87,7 +87,7 @@ createApp({
         loading.value = false;
       }
       // Returned from ECPay (ClientBackURL): confirm the result by querying ECPay.
-      if (order.value && order.value.status === 'pending' && paymentResult.value === 'check') {
+      if (order.value && order.value.status !== 'paid' && paymentResult.value === 'check') {
         paymentResult.value = null;
         await verifyPayment(true);
       }

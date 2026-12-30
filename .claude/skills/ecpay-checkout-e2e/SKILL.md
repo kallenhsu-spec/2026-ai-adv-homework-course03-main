@@ -16,7 +16,7 @@ bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh
 預設會開啟可見的 Chrome 視窗。可選環境變數（`PORT`、`HEADLESS=1`、`ADMIN_EMAIL` / `ADMIN_PASSWORD`、`E2E_DEPS_DIR`）只在**沒有沙盒排除規則的環境**或你自己的終端機使用；在本專案的 Claude session 裡，加前綴會讓指令不符合排除規則，所以直接用預設值執行。
 
 腳本會自己處理：
-1. 第一次執行時把 `playwright` 裝到系統暫存資料夾（不動專案 `package.json`）；瀏覽器用本機 Google Chrome。
+1. 使用專案 devDependencies 的 `playwright`（先 `npm install`）；瀏覽器用本機 Google Chrome。
 2. 若 `PORT` 已有 server 就沿用；否則複製 `.env.example` → `.env`、啟動 `node server.js`（`BASE_URL` 與 `PORT` 同步），結束後關閉並刪掉它建立的 `.env` / `database.sqlite*`。
 3. 跑 `scripts/checkout.e2e.js`，截圖與報告寫到 `e2e-screenshots/<時間戳>/`（已加入 `.gitignore`）。
 

@@ -4,7 +4,7 @@ const db = require('../database');
 const authMiddleware = require('../middleware/authMiddleware');
 const ecpay = require('../services/ecpay');
 const { settlePaid } = require('../services/paymentSettlement');
-const { calculateShipping, ShippingError } = require('../utils/shipping');
+const { calculateShipping, isRemoteAddress, ShippingError } = require('../utils/shipping');
 
 const VERIFY_MIN_INTERVAL_MS = 10 * 1000;
 
@@ -162,7 +162,10 @@ router.post('/', (req, res) => {
     (sum, item) => sum + item.product_price * item.quantity, 0
   );
 
-  const { deliveryMethod = 'home', isRemote = false, isUrgent = false } = req.body;
+  const { deliveryMethod = 'home', isUrgent = false } = req.body;
+  let { isRemote = false } = req.body;
+  // The address decides for outlying islands, so an unticked box cannot skip the surcharge.
+  if (isRemote === false && deliveryMethod === 'home' && isRemoteAddress(recipientAddress)) isRemote = true;
   let shippingFee;
   try {
     ({ shippingFee } = calculateShipping({ subtotal, deliveryMethod, isRemote, isUrgent }));

@@ -1,6 +1,15 @@
 const request = require('supertest');
 const app = require('../app');
 
+// Bind to 127.0.0.1 explicitly. supertest's default listens on "::" and then connects to 127.0.0.1,
+// so a port another local program already holds on 127.0.0.1 would receive our test requests.
+const server = app.listen(0, '127.0.0.1');
+server.unref();
+server.locals = app.locals;
+// listen() with a host is asynchronous. A request made before it is ready would make supertest
+// listen again on "::" and close the server afterwards, so every test file waits here first.
+beforeAll(() => (server.listening ? null : new Promise((resolve) => server.once('listening', resolve))));
+
 /**
  * Login with the seed admin account and return the JWT token.
  */
@@ -26,4 +35,4 @@ async function registerUser(overrides = {}) {
   return { token: res.body.data.token, user: res.body.data.user };
 }
 
-module.exports = { app, request, getAdminToken, registerUser };
+module.exports = { app: server, request, getAdminToken, registerUser };

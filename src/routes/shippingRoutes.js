@@ -1,5 +1,5 @@
 const express = require('express');
-const { calculateShipping, ShippingError, FREE_SHIPPING_THRESHOLD } = require('../utils/shipping');
+const { calculateShipping, isRemoteAddress, ShippingError, FREE_SHIPPING_THRESHOLD } = require('../utils/shipping');
 
 const router = express.Router();
 
@@ -36,6 +36,11 @@ const toBoolean = (value) => (value === 'true' ? true : value === 'false' ? fals
  *         schema:
  *           type: boolean
  *           default: false
+ *       - in: query
+ *         name: address
+ *         schema:
+ *           type: string
+ *         description: 宅配地址；離島地址會自動加收偏遠費
  *     responses:
  *       200:
  *         description: 成功
@@ -55,6 +60,8 @@ const toBoolean = (value) => (value === 'true' ? true : value === 'false' ? fals
  *                       type: integer
  *                     urgentSurcharge:
  *                       type: integer
+ *                     isRemote:
+ *                       type: boolean
  *                     shippingFee:
  *                       type: integer
  *                     total:
@@ -70,20 +77,23 @@ const toBoolean = (value) => (value === 'true' ? true : value === 'false' ? fals
  *         description: 參數不正確
  */
 router.get('/quote', (req, res) => {
-  const { subtotal, deliveryMethod, isRemote, isUrgent } = req.query;
+  const { subtotal, deliveryMethod, isUrgent, address } = req.query;
+  let isRemote = toBoolean(req.query.isRemote);
+  if (!isRemote && (deliveryMethod || 'home') === 'home' && isRemoteAddress(address)) isRemote = true;
   const amount = typeof subtotal === 'string' && /^\d+$/.test(subtotal) ? Number(subtotal) : NaN;
 
   try {
     const fees = calculateShipping({
       subtotal: amount,
       deliveryMethod,
-      isRemote: toBoolean(isRemote),
+      isRemote,
       isUrgent: toBoolean(isUrgent),
     });
     res.json({
       data: {
         subtotal: amount,
         ...fees,
+        isRemote: fees.remoteSurcharge > 0,
         total: amount + fees.shippingFee,
         freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
       },

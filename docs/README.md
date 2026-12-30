@@ -52,7 +52,7 @@ npm run dev:css      # 終端機 B：Tailwind watch，改樣式自動重建
 npm test
 ```
 
-測試使用真實的 `database.sqlite`（會產生測試資料並扣庫存），細節與注意事項見 [TESTING.md](./TESTING.md)。
+Vitest 使用記憶體資料庫。E2E 與 Postman 指令見 [TESTING.md](./TESTING.md)。
 
 ---
 

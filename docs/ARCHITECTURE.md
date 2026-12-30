@@ -21,6 +21,8 @@
 │
 ├── src/
 │   ├── database.js              # 開啟 DB、PRAGMA、建表、種子資料；export 單例 db（better-sqlite3 Database）
+│   ├── services/cartMerge.js     # 訪客購物車併入會員
+│   ├── services/orderExpiry.js   # 逾時未付款：查綠界 → 標記 failed、回補庫存
 │   ├── utils/
 │   │   └── shipping.js          # 運費規則唯一來源（純函式，不碰 DB / HTTP）
 │   ├── middleware/
@@ -77,7 +79,7 @@
 2. `server.js` `require('./app')`。
 3. `app.js` 第一行 `require('dotenv').config()` 載入 `.env` → **所有 `process.env` 依賴必須在此之後讀取**。
 4. `require('./src/database')`：
-   1. 以 `path.join(__dirname, '..', 'database.sqlite')` 開啟 DB（專案根目錄，固定位置，**無法用環境變數改路徑**）。
+   1. 以 `DB_PATH` 開啟 DB；未設定時為專案根目錄 `database.sqlite`（測試設為 `:memory:`）。
    2. `PRAGMA journal_mode = WAL`、`PRAGMA foreign_keys = ON`。
    3. `CREATE TABLE IF NOT EXISTS` 建立 6 張表（users、products、cart_items、orders、order_items、payments）。
    4. `seedAdminUser()`：若 `ADMIN_EMAIL` 不存在於 `users` 才建立（`role='admin'`，name `'Admin'`）。`NODE_ENV === 'test'` 時 bcrypt salt rounds = 1，否則 10。
@@ -237,7 +239,6 @@
 `getOwnerCondition(req)`：有 `req.user` → `{ field:'user_id', value:userId }`；否則 `{ field:'session_id', value:sessionId }`。
 所有購物車 SQL 都用 `` `... WHERE ${owner.field} = ?` `` 組字串（`field` 只可能是這兩個固定字面值，**無注入風險，但新增邏輯時不可把使用者輸入塞進 field**）。
 
-> ⚠️ **訪客購物車不會在登入後合併**。登入後前端改帶 JWT，後端改查 `user_id`，之前 `session_id` 的項目留在 DB 成為孤兒資料，使用者看不到。
 > ⚠️ 前端 `apiFetch` **永遠同時帶** `Authorization`（若已登入）與 `X-Session-Id`；伺服器端有 JWT 時優先 JWT。
 
 ### 5.5 `sessionMiddleware`
@@ -392,10 +393,10 @@ cart_items 寫入 (session_id=<uuid>, user_id=NULL)
 [瀏覽器] 購物車頁點「前往結帳」 → 未登入 → /login?redirect=/checkout
    ▼ 登入成功：Auth.login(token,user) → 導向 redirect
 [瀏覽器] /checkout → GET /api/cart（現在帶 Bearer → 查 user_id）
-   → 訪客時期的項目看不到 → items 為空 → 前端導回 /cart
+   → 訪客時期的項目已併入會員
 ```
 
-> 這是目前行為（未合併）。若要支援合併，需在 login/register 或 dualAuth 內新增 session → user 的遷移邏輯。
+> 登入 / 註冊時 `mergeGuestCart` 會把 session 項目併入會員，所以實際上 items 不會是空的。
 
 ### 7.2 建立訂單（`POST /api/orders`）
 
@@ -438,7 +439,8 @@ order-detail（pending）→「前往綠界付款」
 ### 7.4 金流整合現況（ECPay）
 
 已讀取的環境變數：`ECPAY_MERCHANT_ID`、`ECPAY_HASH_KEY`、`ECPAY_HASH_IV`、`ECPAY_ENV`（`production` 才用正式網址，否則 staging）、`BASE_URL`（組 `ClientBackURL`）。HashKey/IV 只在後端。
-**未實作**：OrderResultURL、非信用卡付款、退款、排程補查。切到正式環境前務必改用專屬商店金鑰並依 skill `guides/16` 檢查。
+`ChoosePayment=ALL`；信用卡與網路 ATM 已在 staging 實測。
+**未實作**：OrderResultURL、取號類付款（ATM 虛擬帳號 / 超商）的取號結果處理、退款、排程補查。切到正式環境前務必改用專屬商店金鑰並依 skill `guides/16` 檢查。
 **已實測（2026-12-09，staging）**：QueryTradeInfo 回應為 URL-encoded `key=value&...`，`CheckMacValue`（SHA256）驗證通過，查詢不需帶 `EncryptType`。尚未以真實刷卡的已付款交易驗證 `TradeStatus=1` 分支。
 
 ### 7.5 運費（`src/utils/shipping.js`）
@@ -453,7 +455,8 @@ order-detail（pending）→「前往綠界付款」
 - 建單（`POST /api/orders`）與試算（`GET /api/shipping/quote`）呼叫同一個 `calculateShipping`。
 - 前台購物車與結帳頁只顯示試算回傳值；切換選項時以遞增序號丟棄過期回應。
 - `total_amount` 含運費，綠界刷卡與付款比對沿用 `total_amount`。
-- 偏遠地區與急件由使用者勾選，後端不依地址判斷。
+- 急件由使用者勾選；偏遠可勾選，離島地址（`isRemoteAddress`）則由後端自動加收。
+- 頁面文案的金額由 `app.locals.shipping`（同一模組）帶入。
 
 ---
 

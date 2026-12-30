@@ -13,6 +13,8 @@ const app = express();
 
 // View engine
 app.set('view engine', 'ejs');
+// Fee amounts shown in page copy come from the shipping module.
+app.locals.shipping = require('./src/utils/shipping');
 app.set('views', path.join(__dirname, 'views'));
 
 // Static files
