@@ -151,10 +151,10 @@
 
 1. 修改 `src/database.js` 的 `CREATE TABLE IF NOT EXISTS`（新表直接加；既有表欄位異動**不會**套用到既有 DB 檔）。
 2. 開發環境：停止伺服器 → 刪除 `database.sqlite`、`database.sqlite-wal`、`database.sqlite-shm` 三個檔 → 重啟（會重建並重新種子）。
-   - ⚠️ 這會清空所有資料；測試資料與開發資料共用同一個 DB 檔（見 TESTING.md）。
+   - ⚠️ 這會清空所有開發資料。Vitest 使用記憶體 DB 不受影響，但 E2E 會寫入這個檔案（見 TESTING.md）。
 3. 若必須保留資料，在 `database.js` 寫冪等的 `ALTER TABLE`（參考 `addShippingColumns`）並在計畫文件中記錄。
 4. 約束（`CHECK` / `FOREIGN KEY`）是最後防線，應用層驗證仍須存在以回傳友善訊息。
-5. 注意 `foreign_keys = ON`：新增 FK 時要考慮刪除流程（例如商品被購物車引用時刪除會 500）。
+5. 注意 `foreign_keys = ON`：新增 FK 時要考慮刪除流程（例如刪除商品前要先清掉引用它的 `cart_items`，否則會因 FK 錯誤回 500）。
 6. 更新 ARCHITECTURE.md §6 的 schema 描述。
 7. 種子資料只能放在 `seedAdminUser()` / `seedProducts()`，且必須是「不存在才寫入」的冪等寫法。
 
@@ -251,7 +251,7 @@ router.post('/register', (req, res) => { /* ... */ });
 - [ ] 多表寫入用 transaction
 - [ ] SQL 使用參數綁定
 - [ ] 未洩漏 `password_hash` 或內部錯誤細節
-- [ ] 有對應測試，且 `vitest.config.js` 已登記新測試檔
+- [ ] 有對應測試（`tests/**/*.test.js` 會自動納入，不需登記）
 - [ ] 更新 FEATURES / ARCHITECTURE / CHANGELOG；`@openapi` 已同步
 
 ---

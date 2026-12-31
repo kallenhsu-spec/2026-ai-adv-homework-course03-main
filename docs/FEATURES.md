@@ -28,7 +28,7 @@
 | 前端頁面 | 首頁、商品詳情、購物車、結帳、登入/註冊、我的訂單、訂單詳情、404 | ✅ |
 | 前端頁面 | 後台商品管理、後台訂單管理 | ✅ |
 | 工具 | OpenAPI spec 產生（`npm run openapi`） | ✅ |
-| 測試 | Vitest + Supertest 共 85 案例 | 🟡（見 TESTING.md 覆蓋缺口） |
+| 測試 | Vitest + Supertest 共 128 案例 | 🟡（見 TESTING.md 覆蓋缺口） |
 
 ---
 
@@ -78,7 +78,7 @@
 - 排序：`created_at DESC`。
 - 回傳 `data: { products: [...全部欄位], pagination: { total, page, limit, totalPages } }`。
 - **不會**因 `page` 超過總頁數而報錯，回空陣列。
-- 前台首頁使用 `limit=9`。
+- 前台首頁使用 `limit=8`。
 
 ### 2.2 `GET /api/products/:id` — 詳情 ✅
 
@@ -277,11 +277,11 @@
 
 | 頁面 | 認證要求 | 行為重點 |
 |------|----------|---------|
-| `/` 首頁 | 無 | Hero + 精選區（取列表前 4 筆，搭配前端寫死的 4 張精選圖 `featuredImages`）+ 商品格（9 筆/頁，頁碼按鈕）+ 品牌賣點（含「宅配滿額免基本運費」文案）；卡片「加入購物車」`quantity:1`，防連點旗標 `_adding`；點卡片進詳情 |
+| `/` 首頁 | 無 | Hero + 商品格（8 筆/頁，頁碼按鈕）+ 品牌賣點（含「宅配滿額免基本運費」文案）；卡片「加入購物車」`quantity:1`，防連點旗標 `_adding`；點卡片進詳情 |
 | `/products/:id` | 無 | 取詳情；API 失敗一律顯示 notFound；數量選擇器上限 = `stock`；加入購物車後徽章 +1 |
 | `/cart` | 無（訪客可用） | 以宅配試算運費並顯示免基本運費進度（門檻 1,500）、數量 ± 按鈕（呼叫 PATCH，後端錯誤只顯示「更新數量失敗」）、刪除前確認視窗；「前往結帳」未登入 → `/login?redirect=/checkout` |
 | `/checkout` | 前端 `requireAuth` | 載入購物車（空或失敗 → 導回 `/cart`）；表單三欄驗證；選配送方式與偏遠 / 急件（超商時隱藏）；顯示試算的小計 / 運費 / 總計，試算完成前不可送出；送出成功導向 `/orders/:id` |
-| `/login` | 無 | 登入 / 註冊分頁；成功後 `Auth.login`，導向 `?redirect=` 參數或 `/`（**未檢查 redirect 是否為站內路徑**） |
+| `/login` | 無 | 登入 / 註冊分頁；成功後 `Auth.login`，導向 `?redirect=` 參數或 `/`（只接受站內網址，其他一律導向 `/`） |
 | `/orders` | 前端 `requireAuth` | 我的訂單列表（狀態標籤：待付款 / 已付款 / 付款失敗） |
 | `/orders/:id` | 前端 `requireAuth` | 訂單詳情；`status==='pending'` 才顯示「前往綠界付款」「查詢付款結果」按鈕；從綠界 `ClientBackURL` 回站（`?payment=check`）時自動呼叫 verify；結果橫幅依 verify 回傳的 `state` 顯示 |
 | `/admin/products` | 前端 `requireAdmin` | 商品表格 + 分頁（10/頁）+ 新增/編輯 modal + 刪除確認；前端驗證 `name` 非空且 `price > 0`；儲存 / 刪除錯誤只顯示通用訊息（不顯示 409 原因） |
@@ -294,7 +294,6 @@
 
 ## 8. 未實作 / 後續可擴充（Roadmap 候選）
 
-- ECPay 金流與付款回呼（含驗簽、冪等處理）
 - 後台訂單狀態管理、出貨流程
 - 密碼重設、Email 驗證、rate limiting
 - Swagger UI 掛載

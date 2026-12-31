@@ -25,8 +25,14 @@ jobs:
 
       - run: npm ci
 
+      # ECPay tests need the public staging values. JWT_SECRET above still wins over this file.
+      - run: cp .env.example .env
+
       - name: Unit Test
         run: npm run test:unit
 
       - name: Integration Test
         run: npm run test:integration
+
+      - name: All Tests
+        run: npm test

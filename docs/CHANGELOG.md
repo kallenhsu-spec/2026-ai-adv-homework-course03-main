@@ -13,7 +13,7 @@
 - 2026-12-30：登入後 `redirect` 只接受站內網址；刪除購物車中的商品不再回 500
 
 ### Added
-- 2026-12-31：GitHub Actions `.github/workflows/test.yml`，push / PR 時自動執行 `test:unit` 與 `test:integration`
+- 2026-12-31：GitHub Actions `.github/workflows/test.yml`，push / PR 時自動執行 `test:unit`、`test:integration` 與全部 Vitest（`npm test`）
 - 2026-12-30：訪客購物車併入會員；逾時未付款訂單取消並回補庫存；離島地址自動加收偏遠費；頁面運費文案改由模組帶入
 - 2026-12-30：`test:unit` / `test:integration` / `test:e2e`（網路 ATM）/ `postman` 指令；Vitest 改用記憶體資料庫（`DB_PATH`）
 - 2026-12-30：綠界付款方式由僅信用卡改為全部（`ChoosePayment=ALL`）
@@ -35,6 +35,7 @@
 - 付款失敗或中途放棄時訂單維持 `pending`，可重新付款（每次新 MerchantTradeNo）；送綠界金額為 `total_amount`（當時不含運費；2026-12-29 起含運費）
 
 ### Docs
+- 2026-12-31：修正過時敘述（測試案例數、首頁每頁筆數、登入 redirect、刪除購物車中的商品、測試 DB）
 - 2026-11-30：清除文件中殘留的模擬付款描述；`package.json` 宣告 `engines.node >= 18`；修正 `.gitignore` 的 `output.css` 路徑
 - 2026-11-30：建立 `CLAUDE.md` 與 `docs/` 文件集（README、ARCHITECTURE、DEVELOPMENT、FEATURES、TESTING、CHANGELOG）及 `docs/plans/`、`docs/plans/archive/` 目錄。內容依原始碼逐檔閱讀撰寫，並記錄以下已知議題（尚未修復，列於此供後續排程）：
   - 刪除仍在購物車中的商品會因 FK 約束回 500（應回 409 或連帶清除）

@@ -117,7 +117,7 @@
 
 | 路徑 | 模板 | pageScript | 備註 |
 |------|------|-----------|------|
-| `/` | `pages/index` | `index` | 首頁 + 商品列表（每頁 9 筆） |
+| `/` | `pages/index` | `index` | 首頁 + 商品列表（每頁 8 筆） |
 | `/products/:id` | `pages/product-detail` | `product-detail` | `productId` 以 `data-product-id` 傳給前端 |
 | `/cart` | `pages/cart` | `cart` | |
 | `/checkout` | `pages/checkout` | `checkout` | 前端 `Auth.requireAuth()` |
@@ -304,7 +304,7 @@
 
 - **沒有** `(owner, product_id)` 的 UNIQUE 約束；「同商品累加」完全靠應用層先查再更新。
 - `session_id` **沒有** FK、沒有索引。
-- FK 無 `ON DELETE` 子句 → 預設 `NO ACTION`：**商品若仍在任何購物車中，`DELETE FROM products` 會觸發 FK 錯誤 → 500**（見 FEATURES.md 後台商品刪除）。
+- FK 無 `ON DELETE` 子句 → 預設 `NO ACTION`：刪除商品前必須先刪除相關 `cart_items`；`DELETE /api/admin/products/:id` 已在同一 transaction 內處理（見 FEATURES.md §5.4）。
 
 ### 6.4 `orders`
 

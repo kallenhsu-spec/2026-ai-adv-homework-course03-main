@@ -21,6 +21,8 @@ npx vitest run tests/cart.test.js   # 只跑單一檔案（注意：該檔若依
 
 `test:e2e` 會沿用已啟動的 :3001；沒開時由 `playwright.config.js` 的 `webServer` 執行 `npm start`，跑完自動關閉。需要本機 Google Chrome 與對外網路。每跑一次會清空 admin 購物車、建立一張已付款訂單並扣庫存。截圖在 `e2e-screenshots/webatm/`；失敗時 trace 在 `test-results/`。
 
+**CI**：`.github/workflows/test.yml` 在 push / PR 時依序執行 `test:unit`、`test:integration`、`npm test`（全部 Vitest），不含 E2E。CI 以 `.env.example` 作為 `.env`，付款測試需要其中的綠界 staging 測試值。
+
 ---
 
 ## 1. 重要前提（先讀這個）
@@ -168,8 +170,8 @@ bash .claude/skills/ecpay-checkout-e2e/scripts/run.sh   # 或在 Claude Code 說
 | 認證 | 註冊欄位缺失 / Email 格式 / 密碼過短 400；登入缺欄位；無效 / 過期 token；token 對應使用者已被刪除 |
 | 商品 | `limit` 上限 100 夾制、`page` 非法值 |
 | 購物車 | 同商品累加、庫存不足 400、`quantity` 非法值、存取他人項目 404、無任何身分 401、無效 JWT 不退回 session |
-| 訂單 | 庫存不足、Email 格式錯誤、缺欄位、扣庫存與清購物車的 transaction 結果、存取他人訂單 404 |
-| 後台商品 | 驗證失敗（price / stock 型別）、`PUT` 部分更新語意、刪除 pending 訂單商品 409、**刪除在購物車中的商品（目前會 500）** |
+| 訂單 | Email 格式錯誤、缺欄位、存取他人訂單 404 |
+| 後台商品 | 驗證失敗（price / stock 型別）、`PUT` 部分更新語意、刪除 pending 訂單商品 409 |
 | 後台訂單 | 無效 `status` 被忽略、分頁、詳情 404 |
 | 其他 | 404（`/api` JSON 與頁面）、`errorHandler`、頁面路由渲染 |
 
