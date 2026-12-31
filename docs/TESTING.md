@@ -16,10 +16,10 @@ npx vitest run tests/cart.test.js   # 只跑單一檔案（注意：該檔若依
 | `npm run test:unit` | 運費純函式 | 不用 |
 | `npm run test:integration` | `tests/integration/`：會員 → 商品 → 購物車 → 訂單、庫存、回滾 | 記憶體 |
 | `npm test` | 全部 Vitest | 記憶體 |
-| `npm run test:e2e` | Playwright：網路 ATM（台灣土地銀行）付款到 `paid` | **開發 DB**（透過已啟動的 :3001） |
+| `npm run test:e2e` | Playwright：網路 ATM（台灣土地銀行）付款到 `paid` | **開發 DB**（透過 :3001） |
 | `npm run postman` | 重新產生 `openapi.json` 與 `postman/collection.json` | 不用 |
 
-`test:e2e` **不會啟動 server**，請先 `npm start`。需要本機 Google Chrome 與對外網路。每跑一次會清空 admin 購物車、建立一張已付款訂單並扣庫存。截圖在 `e2e-screenshots/webatm/`；失敗時 trace 在 `test-results/`。
+`test:e2e` 會沿用已啟動的 :3001；沒開時由 `playwright.config.js` 的 `webServer` 執行 `npm start`，跑完自動關閉。需要本機 Google Chrome 與對外網路。每跑一次會清空 admin 購物車、建立一張已付款訂單並扣庫存。截圖在 `e2e-screenshots/webatm/`；失敗時 trace 在 `test-results/`。
 
 ---
 

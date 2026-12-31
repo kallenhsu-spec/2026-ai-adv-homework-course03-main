@@ -1,7 +1,8 @@
 const { defineConfig } = require('@playwright/test');
 
-// Runs against the already-running app on purpose: there is no webServer block.
+// Reuses an app already running on :3001, otherwise starts one for the test run.
 module.exports = defineConfig({
+  webServer: { command: 'npm start', url: 'http://localhost:3001', reuseExistingServer: true },
   testDir: './e2e',
   timeout: 180000,
   expect: { timeout: 15000 },

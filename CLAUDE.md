@@ -15,7 +15,7 @@ npm run openapi        # 產生 openapi.json
 npm test               # vitest run（記憶體 DB，不動 database.sqlite）
 npm run test:unit      # 運費單元測試
 npm run test:integration
-npm run test:e2e       # Playwright；需先啟動 :3001，會寫入開發 DB
+npm run test:e2e       # Playwright；:3001 沒開會自動啟動，會寫入開發 DB
 npm run postman        # openapi.json → postman/collection.json
 ```
 重置資料庫：停止伺服器後 `rm -f database.sqlite database.sqlite-wal database.sqlite-shm`。
