@@ -13,6 +13,7 @@
 - 2026-12-30：登入後 `redirect` 只接受站內網址；刪除購物車中的商品不再回 500
 
 ### Added
+- 2026-12-31：GitHub Actions `.github/workflows/test.yml`，push / PR 時自動執行 `test:unit` 與 `test:integration`
 - 2026-12-30：訪客購物車併入會員；逾時未付款訂單取消並回補庫存；離島地址自動加收偏遠費；頁面運費文案改由模組帶入
 - 2026-12-30：`test:unit` / `test:integration` / `test:e2e`（網路 ATM）/ `postman` 指令；Vitest 改用記憶體資料庫（`DB_PATH`）
 - 2026-12-30：綠界付款方式由僅信用卡改為全部（`ChoosePayment=ALL`）
